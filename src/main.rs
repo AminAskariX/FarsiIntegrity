@@ -1,16 +1,49 @@
 #![forbid(unsafe_code)]
 use std::io::{self, BufRead, Write};
-fn run() -> io::Result<bool> {
-    if std::env::args().skip(1).collect::<Vec<_>>() != ["audit"] {
-        return Err(io::Error::new(io::ErrorKind::InvalidInput, "usage: farsiintegrity audit < input.txt"));
+
+const MAX_LINE_BYTES: usize = 1024 * 1024;
+
+fn bounded_line<R: BufRead>(reader: &mut R, line: &mut Vec<u8>) -> io::Result<bool> {
+    line.clear();
+    loop {
+        let chunk = reader.fill_buf()?;
+        if chunk.is_empty() { return Ok(!line.is_empty()); }
+        let end = chunk.iter().position(|&b| b == b'\n');
+        let n = end.map_or(chunk.len(), |i| i + 1);
+        if n > MAX_LINE_BYTES - line.len() {
+            return Err(io::Error::new(io::ErrorKind::InvalidData, "line exceeds 1048576 bytes (including newline)"));
+        }
+        line.extend_from_slice(&chunk[..n]);
+        reader.consume(n);
+        if end.is_some() { return Ok(true); }
     }
+}
+
+fn run() -> io::Result<bool> {
+    let args: Vec<_> = std::env::args().skip(1).collect();
+    let json = match args.as_slice() {
+        [cmd] if cmd == "audit" => false,
+        [cmd, flag] if cmd == "audit" && flag == "--jsonl" => true,
+        _ => return Err(io::Error::new(io::ErrorKind::InvalidInput, "usage: farsiintegrity audit [--jsonl] < input.txt")),
+    };
     let stdin = io::stdin();
+    let mut reader = stdin.lock();
     let mut out = io::BufWriter::new(io::stdout().lock());
     let mut found = false;
-    for (i, line) in stdin.lock().lines().enumerate() {
-        for f in farsiintegrity::audit(&line?) {
+    let mut line = Vec::new();
+    let mut number = 0u64;
+    while bounded_line(&mut reader, &mut line)? {
+        number += 1;
+        let input = std::str::from_utf8(&line)
+            .map_err(|_| io::Error::new(io::ErrorKind::InvalidData, "input is not valid UTF-8"))?;
+        for f in farsiintegrity::audit(input) {
             found = true;
-            writeln!(out, "{}:{}:{}", i + 1, f.byte_offset, f.code)?;
+            if json {
+                // Rule IDs are fixed ASCII literals, never user-provided strings.
+                writeln!(out, "{{\"schema_version\":1,\"line\":{},\"byte_offset\":{},\"code\":\"{}\"}}", number, f.byte_offset, f.code)?;
+            } else {
+                writeln!(out, "{}:{}:{}", number, f.byte_offset, f.code)?;
+            }
         }
     }
     out.flush()?;
@@ -21,5 +54,29 @@ fn main() -> std::process::ExitCode {
         Ok(false) => std::process::ExitCode::SUCCESS,
         Ok(true) => std::process::ExitCode::from(1),
         Err(e) => { eprintln!("{e}"); std::process::ExitCode::from(2) }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn bounded_reader_handles_chunks_and_final_line() {
+        let mut r = io::BufReader::with_capacity(2, &b"abc\nxyz"[..]);
+        let mut line = Vec::new();
+        assert!(bounded_line(&mut r, &mut line).unwrap());
+        assert_eq!(line, b"abc\n");
+        assert!(bounded_line(&mut r, &mut line).unwrap());
+        assert_eq!(line, b"xyz");
+        assert!(!bounded_line(&mut r, &mut line).unwrap());
+    }
+    #[test]
+    fn exact_limit_and_overflow() {
+        let mut data = vec![b'a'; MAX_LINE_BYTES];
+        let mut line = Vec::new();
+        assert!(bounded_line(&mut &data[..], &mut line).unwrap());
+        data.push(b'\n');
+        assert_eq!(bounded_line(&mut &data[..], &mut line).unwrap_err().kind(), io::ErrorKind::InvalidData);
+        assert!(line.len() <= MAX_LINE_BYTES);
     }
 }

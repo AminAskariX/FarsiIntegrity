@@ -3,3 +3,5 @@
 - Initial Unicode audit library and read-only stdin CLI.
 - Explicit digit policies, byte offsets and diagnostic codes.
 - Initial CI matrix and bilingual guides.
+- Bounded UTF-8 line ingestion (1 MiB), JSONL schema v1 and explicit partial-report semantics.
+- Added boundary, privacy, invalid UTF-8 and multi-megabyte stream tests.
