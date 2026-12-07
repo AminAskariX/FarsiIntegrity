@@ -8,3 +8,6 @@ Base HEAD: a814161c3124e9c5e23421ca878b7cea85c8b42a. No open PRs; main only. CI 
 
 ## CSV iteration — 2026-12-07
 Base HEAD: 0517b427e073aa8059eacd3f53f7b5384db53176. Main only, no open PRs or releases. Prior CI passed: https://github.com/AminAskariX/FarsiIntegrity/actions/runs/47866623222. Added strict bounded CSV reader, CLI, coordinate-only reports, parser and CLI tests, bilingual contract. New tests authored; CI execution pending. Next: verify CI, add typed schema policies and full Apache-2.0 license. No release.
+
+## Typed policy iteration — 2026-12-07
+Base HEAD: 9a4df779a5726f144136bd08fe8ac29d2520e752. Main only, no open PRs. Prior CI passed: https://github.com/AminAskariX/FarsiIntegrity/actions/runs/47891640582. Added explicit typed CSV policies, CLI integration, unit/integration tests and bilingual contract. New tests not executed locally; CI pending. Next: verify CI, add full license and exact monetary/date validation. No release.

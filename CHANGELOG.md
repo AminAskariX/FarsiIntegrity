@@ -7,3 +7,5 @@
 - Added boundary, privacy, invalid UTF-8 and multi-megabyte stream tests.
 
 - Added strict bounded CSV ingestion and private field-coordinate JSONL diagnostics (unreleased).
+
+- Added explicit positional CSV policies with private diagnostics.

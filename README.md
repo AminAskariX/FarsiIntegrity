@@ -22,3 +22,6 @@ UTF-8 input; findings contain one-based line number, zero-based UTF-8 byte offse
 
 ### CSV audit
 See [CSV audit contract](docs/CSV.md) for bounded, read-only CSV inspection.
+
+### Typed CSV
+See [explicit column policies](docs/SCHEMA.md).

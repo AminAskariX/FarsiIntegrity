@@ -1,0 +1,6 @@
+# Typed CSV policies / قوانین نوع‌دار
+Use headerless UTF-8 CSV: `cargo run -- audit-csv --schema id,decimal?,mobile < data.csv`.
+Policies are positional, required by default; suffix ? permits an empty field. Types: text, id (digits only), integer (optional minus), decimal (optional minus, ASCII dot, no grouping), mobile (Iranian domestic 09 plus nine digits). Persian and Arabic digits are accepted; no trimming, numeric conversion, rounding or source changes. Decimal is lexical only, not a financial amount or currency validation. Mobile is a format check, not ownership or allocation verification. Header rows are not skipped. Width mismatch returns 2; findings return 1; clean input returns 0. Typed findings use byte_offset 0 to indicate the entire field. Reports never include field values. Discard partial output on exit 2.
+
+## فارسی
+برای CSV بدون سرستون، قوانین را به ترتیب ستون‌ها تعیین کنید. علامت ? مقدار خالی را مجاز می‌کند. انواع: متن، شناسه رقمی، عدد صحیح، اعشاری و قالب داخلی موبایل ایران. ارقام فارسی و عربی پذیرفته می‌شوند؛ صفر ابتدایی حفظ می‌شود. هیچ داده‌ای تغییر نمی‌کند. اعشار فقط از نظر قالب بررسی می‌شود و اعتبار مالی یا واحد پول را تضمین نمی‌کند. شماره موبایل فقط از نظر قالب بررسی می‌شود. گزارش شامل مقدار اصلی نیست. در خطای اجرا (۲) گزارش ناقص را کنار بگذارید.

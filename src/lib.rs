@@ -57,3 +57,5 @@ mod tests {
 }
 
 pub mod csv;
+
+pub mod rules;

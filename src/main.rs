@@ -21,11 +21,20 @@ fn bounded_line<R: BufRead>(reader: &mut R, line: &mut Vec<u8>) -> io::Result<bo
 
 fn run() -> io::Result<bool> {
     let args: Vec<_> = std::env::args().skip(1).collect();
-    if args.as_slice() == ["audit-csv"] { return audit_csv(); }
+    if args.as_slice() == ["audit-csv"] { return audit_csv(None); }
+    if let [cmd, flag, spec] = args.as_slice() {
+        if cmd == "audit-csv" && flag == "--schema" {
+            let policies = spec.split(',').map(farsiintegrity::rules::Policy::parse)
+                .collect::<Option<Vec<_>>>()
+                .filter(|p| !p.is_empty() && p.len() <= farsiintegrity::csv::MAX_COLUMNS)
+                .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "invalid schema policy"))?;
+            return audit_csv(Some(&policies));
+        }
+    }
     let json = match args.as_slice() {
         [cmd] if cmd == "audit" => false,
         [cmd, flag] if cmd == "audit" && flag == "--jsonl" => true,
-        _ => return Err(io::Error::new(io::ErrorKind::InvalidInput, "usage: farsiintegrity audit [--jsonl] | audit-csv (stdin)")),
+        _ => return Err(io::Error::new(io::ErrorKind::InvalidInput, "usage: farsiintegrity audit [--jsonl] | audit-csv [--schema text,id,decimal?] (stdin)")),
     };
     let stdin = io::stdin();
     let mut reader = stdin.lock();
@@ -50,11 +59,11 @@ fn run() -> io::Result<bool> {
     out.flush()?;
     Ok(found)
 }
-fn audit_csv() -> io::Result<bool> {
+fn audit_csv(policies: Option<&[farsiintegrity::rules::Policy]>) -> io::Result<bool> {
     let mut reader = io::stdin().lock();
     let mut out = io::BufWriter::new(io::stdout().lock());
     let mut record = 0u64;
-    let mut width = None;
+    let mut width = policies.map(|p| p.len());
     let mut found = false;
     while let Some(fields) = farsiintegrity::csv::read_record(&mut reader)? {
         record += 1;
@@ -63,6 +72,10 @@ fn audit_csv() -> io::Result<bool> {
             return Err(io::Error::new(io::ErrorKind::InvalidData, "inconsistent CSV column count"));
         }
         for (index, field) in fields.iter().enumerate() {
+            if let Some(code) = policies.and_then(|p| p[index].check(field)) {
+                found = true;
+                writeln!(out, "{{\"schema_version\":1,\"record\":{},\"column\":{},\"byte_offset\":0,\"code\":\"{}\"}}", record, index+1, code)?;
+            }
             for f in farsiintegrity::audit(field) {
                 found = true;
                 writeln!(out, "{{\"schema_version\":1,\"record\":{},\"column\":{},\"byte_offset\":{},\"code\":\"{}\"}}", record, index+1, f.byte_offset, f.code)?;
