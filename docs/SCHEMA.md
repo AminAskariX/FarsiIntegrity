@@ -9,3 +9,8 @@ Policies are positional, required by default; suffix ? permits an empty field. T
 `rial` and `toman` are explicit column policies; `?` permits empty values. Signed amounts and Persian/Arabic digits are supported. Conversion uses checked i128 whole rials; no rounding, grouping separators or currency inference. One toman equals ten rials; fractional tomans are accepted only when exactly representable in whole rials. This is validation, not accounting reconciliation.
 
 سیاست‌های `rial` و `toman` واحد پول را صریح تعیین می‌کنند. تبدیل دقیق به ریال صحیح، بدون گرد کردن یا حدس واحد انجام می‌شود. اعشار تومان فقط در صورت تبدیل دقیق به ریال پذیرفته می‌شود. سرریز و مقادیر نامعتبر با `schema.money` گزارش می‌شوند؛ مقدار اصلی افشا نمی‌شود.
+
+## Solar Hijri / تاریخ شمسی
+The `jalali` policy accepts YYYY-MM-DD with ASCII, Persian or Arabic digits and ASCII hyphens, years 1390–1410 inclusive. It uses an explicit leap-year table; no extrapolation, calendar conversion or timezone inference. Optional `jalali?` permits empty fields. Invalid dates and unsupported years produce `schema.jalali` without the original value.
+
+قانون `jalali` تاریخ شمسی را در بازه ۱۳۹۰ تا ۱۴۱۰ با قالب سال-ماه-روز و خط تیره انگلیسی بررسی می‌کند. سال‌های کبیسه از جدول محدود تعیین می‌شوند؛ تبدیل تقویم یا منطقه زمانی انجام نمی‌شود. علامت ? مقدار خالی را مجاز می‌کند. تاریخ نامعتبر یا خارج از بازه با کد خطا و بدون افشای مقدار گزارش می‌شود.
