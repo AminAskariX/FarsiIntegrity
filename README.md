@@ -1,10 +1,17 @@
 # FarsiIntegrity
-
 Persian data integrity, auditing and safe migration toolkit.
 
 **Early development — not production-ready.** Local-first, read-only by default. No automatic merging of customer records.
 
 [فارسی](docs/README.fa.md) · [Roadmap](docs/ROADMAP.md) · [Progress](docs/PROGRESS.md)
+
+## Quick start
+Install stable Rust and Cargo, clone this repository, then run:
+```sh
+cargo test
+cargo run -- audit < input.txt
+```
+UTF-8 input; findings contain one-based line number, zero-based UTF-8 byte offset and rule ID. Exit 0: no findings; 1: findings; 2: execution error. No raw text in output. Controls can be legitimate; findings require review. The library offers explicit digit normalization policies and conservative Persian letter mapping. No source modifications.
 
 فارسی‌اینته‌گریتی؛ ابزار متن‌باز تحلیل و کنترل صحت داده‌های فارسی و برنامه‌ریزی مهاجرت ایمن.
 
