@@ -11,3 +11,6 @@ Base HEAD: 0517b427e073aa8059eacd3f53f7b5384db53176. Main only, no open PRs or r
 
 ## Typed policy iteration — 2026-12-07
 Base HEAD: 9a4df779a5726f144136bd08fe8ac29d2520e752. Main only, no open PRs. Prior CI passed: https://github.com/AminAskariX/FarsiIntegrity/actions/runs/47891640582. Added explicit typed CSV policies, CLI integration, unit/integration tests and bilingual contract. New tests not executed locally; CI pending. Next: verify CI, add full license and exact monetary/date validation. No release.
+
+## Exact money iteration — 2026-12-07
+Base HEAD: b053d86ac9160cbe34de2b49c776d74a05163ea8. Main only, no open PRs returned; no push workflow runs returned for base HEAD. Money implementation commit: 17780a7b5d6ba8a2fc0407d4a6630045ff187c26. Added explicit rial/toman policies, checked i128 conversion and boundary unit tests. Tests authored, not executed locally; CI pending. Next: verify CI, add Jalali validation, CLI integration tests and full license. No release.
