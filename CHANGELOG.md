@@ -9,3 +9,6 @@
 - Added strict bounded CSV ingestion and private field-coordinate JSONL diagnostics (unreleased).
 
 - Added explicit positional CSV policies with private diagnostics.
+
+- Added exact rial/toman validation and bounded Solar Hijri date policies.
+- Added CLI integration coverage for money, dates, optional fields and private reports.
