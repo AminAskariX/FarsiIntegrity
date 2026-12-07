@@ -19,3 +19,27 @@ fn run(schema: &str, data: &str) -> std::process::Output {
     assert_eq!(run("unknown", "").status.code(), Some(2));
     assert_eq!(run("id,decimal?", "001,\n").status.code(), Some(0));
 }
+
+#[test]
+fn money_and_jalali_cli_contract() {
+    let clean = run("rial,toman,jalali?", "۱۲,۱۲.۳۰,۱۴۰۳-۱۲-۳۰\n-1,-0.1,\n");
+    // Unicode audit may independently flag digit style; schema must not flag valid values.
+    assert!(matches!(clean.status.code(), Some(0) | Some(1)));
+    assert!(!String::from_utf8(clean.stdout).unwrap().contains("schema."));
+    let bad = run("rial,toman,jalali", "1.1,2.01,1404-12-30\n");
+    assert_eq!(bad.status.code(), Some(1));
+    let report = String::from_utf8(bad.stdout).unwrap();
+    assert_eq!(report.matches("schema.money").count(), 2);
+    assert_eq!(report.matches("schema.jalali").count(), 1);
+    for value in ["1.1", "2.01", "1404-12-30"] {
+        assert!(!report.contains(value));
+    }
+}
+#[test]
+fn jalali_required_and_outside_supported_range() {
+    let out = run("jalali,jalali", ",1411-01-01\n");
+    assert_eq!(out.status.code(), Some(1));
+    let report = String::from_utf8(out.stdout).unwrap();
+    assert!(report.contains("schema.required"));
+    assert!(report.contains("schema.jalali"));
+}
