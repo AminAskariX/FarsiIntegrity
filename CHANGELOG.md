@@ -5,3 +5,5 @@
 - Initial CI matrix and bilingual guides.
 - Bounded UTF-8 line ingestion (1 MiB), JSONL schema v1 and explicit partial-report semantics.
 - Added boundary, privacy, invalid UTF-8 and multi-megabyte stream tests.
+
+- Added strict bounded CSV ingestion and private field-coordinate JSONL diagnostics (unreleased).

@@ -19,3 +19,6 @@ UTF-8 input; findings contain one-based line number, zero-based UTF-8 byte offse
 
 ## Streaming reports
 `cargo run -- audit --jsonl < input.txt` emits one JSON object per finding, schema version 1. Each physical line is limited to 1 MiB including its newline; invalid UTF-8 or oversized lines return exit 2. Output may be partial on error: discard it if exit 2. No source text is emitted. See [report contract](docs/REPORTS.md).
+
+### CSV audit
+See [CSV audit contract](docs/CSV.md) for bounded, read-only CSV inspection.

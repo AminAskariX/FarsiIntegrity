@@ -21,10 +21,11 @@ fn bounded_line<R: BufRead>(reader: &mut R, line: &mut Vec<u8>) -> io::Result<bo
 
 fn run() -> io::Result<bool> {
     let args: Vec<_> = std::env::args().skip(1).collect();
+    if args.as_slice() == ["audit-csv"] { return audit_csv(); }
     let json = match args.as_slice() {
         [cmd] if cmd == "audit" => false,
         [cmd, flag] if cmd == "audit" && flag == "--jsonl" => true,
-        _ => return Err(io::Error::new(io::ErrorKind::InvalidInput, "usage: farsiintegrity audit [--jsonl] < input.txt")),
+        _ => return Err(io::Error::new(io::ErrorKind::InvalidInput, "usage: farsiintegrity audit [--jsonl] | audit-csv (stdin)")),
     };
     let stdin = io::stdin();
     let mut reader = stdin.lock();
@@ -43,6 +44,28 @@ fn run() -> io::Result<bool> {
                 writeln!(out, "{{\"schema_version\":1,\"line\":{},\"byte_offset\":{},\"code\":\"{}\"}}", number, f.byte_offset, f.code)?;
             } else {
                 writeln!(out, "{}:{}:{}", number, f.byte_offset, f.code)?;
+            }
+        }
+    }
+    out.flush()?;
+    Ok(found)
+}
+fn audit_csv() -> io::Result<bool> {
+    let mut reader = io::stdin().lock();
+    let mut out = io::BufWriter::new(io::stdout().lock());
+    let mut record = 0u64;
+    let mut width = None;
+    let mut found = false;
+    while let Some(fields) = farsiintegrity::csv::read_record(&mut reader)? {
+        record += 1;
+        let expected = *width.get_or_insert(fields.len());
+        if fields.len() != expected {
+            return Err(io::Error::new(io::ErrorKind::InvalidData, "inconsistent CSV column count"));
+        }
+        for (index, field) in fields.iter().enumerate() {
+            for f in farsiintegrity::audit(field) {
+                found = true;
+                writeln!(out, "{{\"schema_version\":1,\"record\":{},\"column\":{},\"byte_offset\":{},\"code\":\"{}\"}}", record, index+1, f.byte_offset, f.code)?;
             }
         }
     }

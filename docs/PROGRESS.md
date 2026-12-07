@@ -5,3 +5,6 @@ Next: verify CI, add bounded streaming and structured report schema, then typed 
 
 ## Streaming iteration — 2026-12-07
 Base HEAD: a814161c3124e9c5e23421ca878b7cea85c8b42a. No open PRs; main only. CI run https://github.com/AminAskariX/FarsiIntegrity/actions/runs/47854096834: Ubuntu and Windows cargo test passed; macOS cancelled without runner, overall failure. Added bounded line reader, JSONL output, report contract and boundary/privacy/large-stream tests. New tests authored; execution pending CI. Next: verify all platforms, add CSV parser with explicit field/record limits and license text. No release.
+
+## CSV iteration — 2026-12-07
+Base HEAD: 0517b427e073aa8059eacd3f53f7b5384db53176. Main only, no open PRs or releases. Prior CI passed: https://github.com/AminAskariX/FarsiIntegrity/actions/runs/47866623222. Added strict bounded CSV reader, CLI, coordinate-only reports, parser and CLI tests, bilingual contract. New tests authored; CI execution pending. Next: verify CI, add typed schema policies and full Apache-2.0 license. No release.

@@ -1,0 +1,5 @@
+# CSV audit / ممیزی CSV
+
+`farsiintegrity audit-csv < data.csv` emits JSONL findings, without raw values. Strict UTF-8, comma separator, double-quoted fields, doubled quotes, LF/CRLF and embedded newlines inside quotes. All records including the first are audited; the first establishes column count. No type inference or automatic correction. Limits: 1 MiB raw record including terminator, 256 KiB decoded field, 1024 columns. Malformed input exits 2; partial findings may already have been emitted and must not be interpreted as a complete audit. Exit 1 means findings, 0 clean. Coordinates are one-based logical record and column, zero-based UTF-8 byte offset within decoded field. No BOM stripping.
+
+این دستور فایل CSV را از ورودی استاندارد می‌خواند و فقط مختصات و شناسه خطا را گزارش می‌کند. رکورد اول نیز بررسی می‌شود و تعداد ستون‌ها را تعیین می‌کند. فیلد چندخطی و نقل‌قول دوتایی پشتیبانی می‌شود. محدودیت رکورد یک مگابایت دودویی، فیلد ۲۵۶ کیلوبایت دودویی و ۱۰۲۴ ستون است. خروج ۲ یعنی ورودی نامعتبر و گزارش احتمالی ناقص است؛ خروج ۱ یعنی یافته و صفر یعنی بدون یافته. شماره رکورد و ستون از یک و آفست بایت فیلد از صفر آغاز می‌شود. هنوز تشخیص نوع داده یا اصلاح خودکار وجود ندارد.
