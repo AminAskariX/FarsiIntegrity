@@ -4,3 +4,8 @@ Policies are positional, required by default; suffix ? permits an empty field. T
 
 ## فارسی
 برای CSV بدون سرستون، قوانین را به ترتیب ستون‌ها تعیین کنید. علامت ? مقدار خالی را مجاز می‌کند. انواع: متن، شناسه رقمی، عدد صحیح، اعشاری و قالب داخلی موبایل ایران. ارقام فارسی و عربی پذیرفته می‌شوند؛ صفر ابتدایی حفظ می‌شود. هیچ داده‌ای تغییر نمی‌کند. اعشار فقط از نظر قالب بررسی می‌شود و اعتبار مالی یا واحد پول را تضمین نمی‌کند. شماره موبایل فقط از نظر قالب بررسی می‌شود. گزارش شامل مقدار اصلی نیست. در خطای اجرا (۲) گزارش ناقص را کنار بگذارید.
+
+## Exact money / مبلغ دقیق
+`rial` and `toman` are explicit column policies; `?` permits empty values. Signed amounts and Persian/Arabic digits are supported. Conversion uses checked i128 whole rials; no rounding, grouping separators or currency inference. One toman equals ten rials; fractional tomans are accepted only when exactly representable in whole rials. This is validation, not accounting reconciliation.
+
+سیاست‌های `rial` و `toman` واحد پول را صریح تعیین می‌کنند. تبدیل دقیق به ریال صحیح، بدون گرد کردن یا حدس واحد انجام می‌شود. اعشار تومان فقط در صورت تبدیل دقیق به ریال پذیرفته می‌شود. سرریز و مقادیر نامعتبر با `schema.money` گزارش می‌شوند؛ مقدار اصلی افشا نمی‌شود.
