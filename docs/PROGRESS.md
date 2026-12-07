@@ -14,3 +14,6 @@ Base HEAD: 9a4df779a5726f144136bd08fe8ac29d2520e752. Main only, no open PRs. Pri
 
 ## Exact money iteration — 2026-12-07
 Base HEAD: b053d86ac9160cbe34de2b49c776d74a05163ea8. Main only, no open PRs returned; no push workflow runs returned for base HEAD. Money implementation commit: 17780a7b5d6ba8a2fc0407d4a6630045ff187c26. Added explicit rial/toman policies, checked i128 conversion and boundary unit tests. Tests authored, not executed locally; CI pending. Next: verify CI, add Jalali validation, CLI integration tests and full license. No release.
+
+## Calendar and integration iteration — 2026-12-08
+Base HEAD: 43088754fe493bdd689f6ac7b6e5a4597fbc201c. Branch search returned main; no open PRs returned. Prior run 47922939938: Linux and Windows passed, macOS cancelled. Base HEAD push CI 47934854127 completed successfully (https://github.com/AminAskariX/FarsiIntegrity/actions/runs/47934854127). Added CLI integration tests for exact money and bounded Jalali policies in c29d300199987f3b2481e4ab98a07a8486d41c5c; updated bilingual schema contract and changelog. New tests not executed locally; CI pending. LICENSE missing. Next: verify new CI, add full Apache-2.0 text, bounded JSON ingestion and schema discovery. No stable release.
