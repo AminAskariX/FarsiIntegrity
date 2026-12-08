@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/assets/hero.svg" alt="FarsiIntegrity — Persian data integrity and auditing" width="100%"></p>
+
 # FarsiIntegrity
 Persian data integrity, auditing and safe migration toolkit.
 
@@ -34,3 +36,6 @@ See [explicit column policies](docs/SCHEMA.md).
 
 ### Duplicate candidates
 `cargo run -- candidates-csv --column 2 < customers.csv` finds exact normalized candidates without exposing keys or merging records. [Candidate guide](docs/CANDIDATES.md).
+
+## Development builds
+[CI artifacts](https://github.com/AminAskariX/FarsiIntegrity/actions) · [Release engineering](docs/RELEASE.md). Temporary packages are not stable releases.

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="420" viewBox="0 0 1200 420" role="img" aria-labelledby="title desc">
+<title id="title">FarsiIntegrity</title><desc id="desc">Data quality and safe migration concept: a geometric shield enclosing aligned data records.</desc>
+<rect width="1200" height="420" rx="24" fill="#121a28"/>
+<path d="M0 315H1200M0 350H1200M0 385H1200M850 0V420M900 0V420M950 0V420M1000 0V420M1050 0V420M1100 0V420M1150 0V420" stroke="#283448" stroke-width="1" opacity=".65"/>
+<circle cx="945" cy="205" r="151" fill="#1d3440"/>
+<path d="M945 57l120 45v101c0 76-47 117-120 155-73-38-120-79-120-155V102z" fill="#203f48" stroke="#77d7bc" stroke-width="5"/>
+<g fill="#77d7bc"><rect x="866" y="126" width="158" height="24" rx="6"/><rect x="866" y="165" width="158" height="24" rx="6"/><rect x="866" y="204" width="158" height="24" rx="6"/></g>
+<path d="m911 271 25 25 48-49" fill="none" stroke="#e9fff7" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="66" y="177" fill="#f3f6f7" font-size="76" font-family="system-ui,sans-serif" font-weight="800" letter-spacing="-3">FarsiIntegrity</text>
+<text x="70" y="232" fill="#77d7bc" font-family="system-ui,sans-serif" font-size="26">Persian Data Integrity &amp; Auditing</text>
+<text x="70" y="367" fill="#a5b8c2" font-family="system-ui,sans-serif" font-size="19">AminAskariX.ir</text>
+</svg>

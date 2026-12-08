@@ -18,3 +18,5 @@
 - Included the complete Apache-2.0 license text from SPDX.
 
 - Added bounded exact normalized candidate grouping for explicit CSV columns; coordinate-only results, no merging.
+
+- Added cross-platform development archive pipeline, checksums, packaging tests and project banner.

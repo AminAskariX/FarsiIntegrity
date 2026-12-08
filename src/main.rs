@@ -21,6 +21,10 @@ fn bounded_line<R: BufRead>(reader: &mut R, line: &mut Vec<u8>) -> io::Result<bo
 
 fn run() -> io::Result<bool> {
     let args: Vec<_> = std::env::args().skip(1).collect();
+    if args.as_slice() == ["--version"] {
+        writeln!(io::stdout().lock(), "farsiintegrity {}", env!("CARGO_PKG_VERSION"))?;
+        return Ok(false);
+    }
     if args.as_slice() == ["audit-jsonl"] { return audit_jsonl(); }
     if args.as_slice() == ["discover-csv"] { return discover_csv(); }
     if args.as_slice() == ["audit-csv"] { return audit_csv(None); }

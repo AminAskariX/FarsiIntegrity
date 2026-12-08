@@ -1,0 +1,17 @@
+
+# Release engineering / مهندسی انتشار
+
+Main-branch CI tests the Rust core on Linux, Windows and macOS, runs packaging unit tests, then builds and archives the host binary with documentation, license and the lockfile resolved by that job. Each archive has a SHA-256 sidecar. Artifacts are temporary CI outputs, not GitHub Releases. No workflow automatically publishes a stable version. The lockfile is not yet committed; the archive records the resolution of the individual job, not a fully reproducible cross-platform build.
+
+Before a stable release:
+- Complete roadmap acceptance, including read-only database adapters, schema/matching policies, migration simulation and rollback, Studio/API/MCP, security and measured scale benchmarks.
+- Commit a reviewed dependency lockfile, pin supported toolchain versions, audit dependencies and verify provenance.
+- Verify every CI matrix job on the intended release commit; independently check each archive and SHA-256; test installation and execution on supported hosts.
+- Finalize bilingual guides and changelog, tag the exact verified commit, create a public GitHub Release with verified artifacts and validate download URLs.
+- Never label an incomplete build v1.0.0 Stable.
+
+## فارسی
+
+CI شاخه اصلی پس از آزمون‌ها بسته اجرایی میزبان را با مستندات، مجوز، فایل قفل همان اجرا و فایل SHA-256 تولید می‌کند. این بسته‌ها موقت هستند و به معنی انتشار رسمی نیستند. فایل قفل هنوز در مخزن ثبت نشده است؛ بازتولید کامل ساخت و اعتبارسنجی نصب مستقل همچنان لازم است.
+
+انتشار پایدار تنها پس از تحقق معیارهای نقشه راه، آزمون امنیت و کارایی، تأیید همه سیستم‌عامل‌ها، ثبت فایل قفل، بررسی مستقل بسته‌ها و مستندات کامل دوزبانه انجام می‌شود.

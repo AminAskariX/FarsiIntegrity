@@ -25,3 +25,6 @@ cargo run -- audit < input.txt
 
 ### رکوردهای احتمالاً تکراری
 `cargo run -- candidates-csv --column 2 < customers.csv` برای تطابق دقیق ستون منتخب بدون ادغام داده. [راهنما](CANDIDATES.md).
+
+## بسته‌های توسعه
+[راهنمای انتشار و بسته‌بندی](RELEASE.md). خروجی CI نسخه پایدار محسوب نمی‌شود.

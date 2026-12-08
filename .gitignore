@@ -2,3 +2,6 @@
 *.db
 *.sqlite
 reports/
+
+/dist/
+__pycache__/
