@@ -77,3 +77,6 @@ Base HEAD: a68d4bcf06b9130067e7e3ff2782e437e6efee05. Main only, no open PRs/rele
 
 ## Typed local audit — 2026-12-08
 Base HEAD: e38ca74376cc224fc2b12e7dcb93d1f46283ea69. Preserved concurrent loopback hardening. Studio CI 48105095507 success; full job logs confirm actual locked Rust build, Python bridge tests and 7 passing browser tests with STUDIO_BRIDGE_TEST=1. Rust matrix 48105095550 queued. Added fixed typed CSV endpoint with strict schema token/column bounds, explicit Rule Builder handoff and capability preflight before source POST, integration and browser tests. No arbitrary commands, source writes or local authentication. New CI pending. Next: multi-column matching, adapters, desktop and security/performance. No stable release.
+
+## Composite candidate matching — 2026-12-08
+Base HEAD: f58f7d3b1733feed1158c02fdbcde9e22d8db50b. Added ordered exact tuple matching across 1–8 distinct CSV columns, nonblank components, preserved field boundaries and leading zeros, existing row/key budgets, separate columns report field preserving legacy single-column output, Studio import/review manifest and unit/CLI/browser regression tests. No fuzzy matching or automatic merge. New CI pending; no stable release. Next: verify current CI, add XLSX/DB adapters, desktop and security/performance gates.

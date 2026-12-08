@@ -44,3 +44,5 @@ Direct source selection is disabled on non-loopback origins (including hosted St
 
 ## Typed direct audit / ممیزی نوع‌دار مستقیم
 Select policies in Rule Builder and choose Use policies in local audit. Review the active schema, select a headerless CSV and explicitly run the audit. Only the eight existing policy tokens and optional `?` suffix, maximum 100 columns, are accepted by the bridge. A read-only capability probe precedes source transmission; ordinary preview without the bridge does not receive a source POST. The marker is not cryptographic authentication against local programs. در سازنده قوانین، سیاست ستون‌ها را مشخص و به ممیزی محلی منتقل کنید. پس از بررسی طرح فعال و انتخاب فایل، ممیزی فقط‌خواندنی را اجرا کنید. قبل از ارسال فایل وجود پل محلی بررسی می‌شود؛ هیچ فرمان دلخواه یا تغییر داده اجرا نمی‌شود.
+
+Composite candidate reports from `candidates-csv --columns 2,4` can also be imported; all matching columns are shown and preserved in the review manifest. گزارش تطابق ترکیبی نیز قابل بررسی است؛ ترتیب ستون‌ها در گزارش تصمیم حفظ می‌شود.

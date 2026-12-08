@@ -35,7 +35,7 @@ function download(){
       <article><span>{{t.records}}</span><h3>{{number(report.recordCount)}}</h3></article>
       <article v-for="k in (['pending','confirmed','rejected'] as const)" :key="k"><span>{{t[k]}}</span><h3 :data-testid="'review-'+k">{{number(counts[k])}}</h3></article>
     </div>
-    <p>{{t.column}}: {{report.column===null?'—':number(report.column)}}</p>
+    <p>{{t.column}}: <span data-testid="candidate-columns">{{report.columns.map(number).join(' · ')||'—'}}</span></p>
     <div class="section-head"><select :value="filter" @change="changeFilter" aria-label="Review filter"><option v-for="k in (['all','pending','confirmed','rejected'] as const)" :key="k" :value="k">{{t[k]}}</option></select><button @click="download">{{t.export}}</button></div>
     <article v-for="g in visible" :key="g.group" class="candidate">
       <div class="section-head"><strong>{{t.group}} {{number(g.group)}} · {{number(g.records.length)}} {{t.records}}</strong><button @click="toggle(g.group)">{{expanded===g.group?t.hide:t.show}}</button></div>

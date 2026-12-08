@@ -69,3 +69,15 @@ test('rule builder emits exact positional CLI vocabulary',()=>{
   assert.throws(()=>serializePolicies(Array.from({length:1025},()=>({kind:'text',required:true}))))
   assert.throws(()=>serializePolicies([{kind:'text; rm' as any,required:true}]))
 })
+
+
+test('composite candidate import retains ordered columns and rejects mixed formats',()=>{
+  const base={schema_version:1,columns:[2,1],group:1,records:[1,3]}
+  const r=parseCandidates(bytes(JSON.stringify(base)),1)
+  assert.deepEqual(r.columns,[2,1])
+  assert.deepEqual(reviewManifest(r,'a'.repeat(64),{}).columns,[2,1])
+  for(const bad of [{...base,column:2},{...base,columns:[1,1]},{...base,columns:[0]},{...base,columns:[]}]){
+    assert.throws(()=>parseCandidates(bytes(JSON.stringify(bad)),1),ReportError)
+  }
+  assert.throws(()=>parseCandidates(bytes(JSON.stringify(base)+'\n'+JSON.stringify({...base,group:2,columns:[1,2],records:[2,4]})),1),ReportError)
+})

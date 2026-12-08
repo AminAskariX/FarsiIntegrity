@@ -65,3 +65,13 @@ test('rule builder emits ordered typed policies without running a command',async
   await page.getByTestId('rule-required-1').uncheck()
   await expect(page.getByTestId('rule-spec')).toHaveValue('id,toman?')
 })
+
+
+test('composite candidate report shows matching columns',async({page})=>{
+  await page.goto('/')
+  await page.getByLabel('Switch language').click()
+  await page.getByTestId('mode').selectOption('candidates')
+  await page.getByTestId('exit').selectOption('1')
+  await page.getByTestId('file').setInputFiles({name:'composite.jsonl',mimeType:'application/json',buffer:Buffer.from('{"schema_version":1,"columns":[2,1],"group":1,"records":[1,3]}\n')})
+  await expect(page.getByTestId('candidate-columns')).toHaveText('2 · 1')
+})

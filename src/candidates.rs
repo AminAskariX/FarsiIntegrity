@@ -1,10 +1,11 @@
-//! Explicit single-column exact normalized candidate matching.
+//! Explicit single- or multi-column exact normalized candidate matching.
 //! Never merges records or reports the normalized keys.
 use crate::{csv, normalize, DigitPolicy};
 use std::collections::HashMap;
 use std::io::{self, BufRead};
 
 pub const MAX_ROWS: usize = 100_000;
+pub const MAX_MATCH_COLUMNS: usize = 8;
 pub const MAX_KEY_BYTES: usize = 16 * 1024 * 1024;
 
 #[derive(Debug, PartialEq, Eq)]
@@ -16,29 +17,36 @@ fn invalid(message: &'static str) -> io::Error {
 }
 
 pub fn find_csv_candidates<R: BufRead>(reader: &mut R, column: usize) -> io::Result<Vec<CandidateGroup>> {
-    if !(1..=csv::MAX_COLUMNS).contains(&column) {
-        return Err(invalid("invalid candidate column"));
+    find_csv_composite_candidates(reader, &[column])
+}
+
+/// Exact tuple equality, never concatenation or fuzzy identity inference.
+pub fn find_csv_composite_candidates<R: BufRead>(reader: &mut R, columns: &[usize]) -> io::Result<Vec<CandidateGroup>> {
+    if columns.is_empty() || columns.len() > MAX_MATCH_COLUMNS ||
+        columns.iter().any(|c| !(1..=csv::MAX_COLUMNS).contains(c)) ||
+        columns.iter().enumerate().any(|(i,c)| columns[..i].contains(c)) {
+        return Err(invalid("invalid candidate columns"));
     }
-    let mut groups: HashMap<String, Vec<usize>> = HashMap::new();
+    let mut groups: HashMap<Vec<String>, Vec<usize>> = HashMap::new();
     let mut key_bytes = 0usize;
     let mut record = 0usize;
     let mut width = None;
     while let Some(fields) = csv::read_record(reader)? {
         record += 1;
         if record > MAX_ROWS { return Err(invalid("candidate row limit exceeded")); }
-        if *width.get_or_insert(fields.len()) != fields.len() || column > fields.len() {
+        if *width.get_or_insert(fields.len()) != fields.len() || columns.iter().any(|&c| c > fields.len()) {
             return Err(invalid("invalid candidate CSV column count"));
         }
-        let value = &fields[column - 1];
-        if value.trim().is_empty() { continue; }
-        let key = normalize(value, DigitPolicy::Ascii);
+        if columns.iter().any(|&c| fields[c-1].trim().is_empty()) { continue; }
+        let key: Vec<String> = columns.iter().map(|&c| normalize(&fields[c-1], DigitPolicy::Ascii)).collect();
         if let Some(rows) = groups.get_mut(&key) {
             rows.push(record);
         } else {
-            if key.len() > MAX_KEY_BYTES - key_bytes {
+            let bytes: usize = key.iter().map(String::len).sum();
+            if bytes > MAX_KEY_BYTES - key_bytes {
                 return Err(invalid("candidate key byte budget exceeded"));
             }
-            key_bytes += key.len();
+            key_bytes += bytes;
             groups.insert(key, vec![record]);
         }
     }
@@ -77,5 +85,23 @@ mod tests {
             data.push_str(&format!("{:03}{}\n", n, "x".repeat(csv::MAX_FIELD - 3)));
         }
         assert!(find_csv_candidates(&mut data.as_bytes(), 1).is_err());
+    }
+}
+
+
+#[cfg(test)]
+mod composite_tests {
+    use super::*;
+    #[test]
+    fn tuple_matching_preserves_boundaries_and_requires_every_component() {
+        let data = "ab,c\n a,bc\na,bc\nab,c\nعلي,۰۰۱\nعلی,001\nعلی,1\nعلی,\n,001\n";
+        let result = find_csv_composite_candidates(&mut data.as_bytes(), &[1,2]).unwrap();
+        assert_eq!(result, vec![CandidateGroup{records:vec![1,4]},CandidateGroup{records:vec![5,6]}]);
+    }
+    #[test]
+    fn rejects_invalid_composite_selection() {
+        for columns in [vec![],vec![0],vec![1,1],vec![1,3],(1..=9).collect()] {
+            assert!(find_csv_composite_candidates(&mut &b"a,b\n"[..],&columns).is_err());
+        }
     }
 }

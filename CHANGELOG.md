@@ -50,3 +50,5 @@
 - Disable direct source selection on hosted Studio origins, require local bridge response marker, and suppress server exception logging.
 
 - Connect CSV Rule Builder to explicit typed local audits; preflight bridge capability before source transmission and add integration/privacy regression tests.
+
+- Add bounded exact composite CSV candidate matching (up to eight distinct columns), backward-compatible reports and Studio review support.
