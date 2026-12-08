@@ -110,3 +110,6 @@ Base HEAD: 52186ee763f58a5d3f44e769389d1e7dee132c83. Main only, no open PRs or r
 
 ## Local SQL source profiles — 2026-12-08
 Base HEAD: 1824942aef2c25779482b2d62c9418d989900fb7. Main only, no open PRs/releases. Base CI all successful: Rust 48130760800, Studio 48130760987, PostgreSQL 48130760798, MySQL 48130761323. Added strict bounded JSON profile loader, duplicate-key and credential-field rejection, absolute trusted client paths, read-only anonymous dispatch, unit tests and bilingual package documentation. New CI pending; no new tests claimed passed. Profiles are trusted local configuration, not a sandbox; no browser endpoint or live Studio connection. Next: verify profile CI, real fixture profile integration and release/security gates.
+
+## Real SQL profile integration — 2026-12-08
+Base HEAD: cf95878cdf3bed077f76959586a3695cb3b97be0. Main only, no open PRs or releases. Base PostgreSQL 48142657030, MySQL 48142656997, Studio 48142657015 succeeded. Rust 48142656856 Linux and Windows succeeded; macOS cancelled, overall failure. Added real fixture profile load/discover/columns/audit and negative tests for both engines. No new test success claimed; macOS and full release gates remain outstanding. Next: verify profile integration, then secure Studio source selection.

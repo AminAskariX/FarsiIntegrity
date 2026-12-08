@@ -45,6 +45,29 @@ class MySQLTests(unittest.TestCase):
         with self.assertRaises(InvalidSource):
             columns(MYSQL,DEFAULTS,"fixture","bad;table")
 
+    def test_profile_end_to_end(self):
+        import tempfile
+        from source_profile import load_profile, execute
+        with tempfile.TemporaryDirectory() as tmp:
+            profile=Path(tmp)/"source.json"
+            profile.write_text(json.dumps({"version":1,"engine":"mysql","client":str(MYSQL.absolute()),"schema":"fixture","defaults":str(DEFAULTS.absolute())}),encoding="utf-8")
+            p=load_profile(profile)
+            tables=execute(p,"discover")
+            self.assertEqual(len(tables),3)
+            columns=execute(p,"columns","customers")
+            self.assertEqual(len(columns),2)
+            self.assertEqual([r["auditable"] for r in columns],[False,True])
+            findings=execute(p,"audit","customers","name",BINARY)
+            self.assertEqual(len(findings),1)
+            self.assertEqual(findings[0]["code"],"unicode.arabic-letter")
+            self.assertNotIn("private",json.dumps([tables,columns,findings]))
+            for operation,table,column,binary in [
+                ("audit","customer_view","name",BINARY),
+                ("audit","oversize","name",BINARY),
+                ("delete",None,None,None)]:
+                with self.assertRaises(InvalidSource):
+                    execute(p,operation,table,column,binary)
+
     def test_reject_unsupported_sources_and_limits(self):
         for table,column in [("customer_view","name"),("customers","id"),("large","name"),("oversize","name"),("customers; DROP TABLE x","name")]:
             with self.assertRaises(InvalidSource):

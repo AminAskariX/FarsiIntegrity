@@ -21,3 +21,8 @@ Only these three operations are supported. Reports omit names and raw values; ex
 پروفایل محلی برای استفاده مجدد از تنظیمات اتصال مورد اعتماد است. رمز عبور را داخل JSON یا مخزن قرار ندهید. مسیر کلاینت و فایل تنظیمات MySQL باید مطلق باشد. برای PostgreSQL از تنظیمات محیطی libpq استفاده کنید. سه فرمان بالا فقط کشف جدول، کشف ستون و ممیزی را انجام می‌دهند. خروجی پیش‌فرض فاقد نام و مقدار اصلی است. این ابزار هنوز به Studio متصل نیست و محیط ایزوله امنیتی محسوب نمی‌شود. محدودیت‌های آداپتورهای SQL همچنان برقرارند.
 
 طراحی و برنامه‌نویسی: م. امین عسکری | AminAskariX.ir
+
+## Integration coverage / پوشش آزمون یکپارچه
+The database fixture workflows exercise profile loading, anonymous table/column discovery, real Rust auditing, and rejection of views, oversized values and unsupported operations. Results are tracked in Actions; test presence does not imply a passing run.
+
+گردش‌کارهای پایگاه داده بارگذاری پروفایل، کشف ناشناس جدول و ستون، ممیزی واقعی Rust و رد نماها، مقادیر بزرگ و عملیات غیرمجاز را بررسی می‌کنند. نتیجه اجرا در Actions قابل مشاهده است.
