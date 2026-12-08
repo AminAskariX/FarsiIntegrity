@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { CODES, MAX_BYTES, parseReport, parsePlan, parseSimulation, ReportError, type Code, type Report, type Plan, type Simulation } from './report.ts'
 import CandidateReview from './CandidateReview.vue'
+import RuleBuilder from './RuleBuilder.vue'
 import { parseCandidates, type Candidates } from './candidates.ts'
 const candidates = ref<Candidates|null>(null)
 const candidateDigest = ref('')
@@ -91,6 +92,7 @@ async function load(event:Event){
       </template>
       <CandidateReview v-else-if="candidates" :key="generation" :report="candidates" :digest="candidateDigest" :lang="lang"/>
       <section v-else class="panel empty"><div class="empty-icon" aria-hidden="true">◎</div><h2>{{t.empty}}</h2><p>{{t.note}}</p></section>
+      <RuleBuilder :key="generation" :lang="lang"/>
     </main>
     <footer><span>م. امین عسکری | AminAskariX.ir</span><span>PERSIAN ROOTS. DIGITAL FUTURE.</span></footer>
   </div>

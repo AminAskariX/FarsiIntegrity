@@ -40,3 +40,5 @@
 - Fix Node strip-only TypeScript incompatibility; add Studio dependency plan and staging rehearsal summary views with parser/browser regressions.
 
 - Add local candidate review workspace, bounded validation, paginated record coordinates and SHA-256-bound review-only decision export.
+
+- Add bilingual positional CSV rule builder with strict CLI argument serialization and browser tests; prepare locked npm install and public lockfile transfer.

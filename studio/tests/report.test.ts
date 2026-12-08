@@ -58,3 +58,14 @@ test('rejects overlapping groups, noncanonical ordinals and raw values',()=>{
   }
   assert.throws(()=>parseCandidates(bytes(JSON.stringify(base)+'\n'+JSON.stringify({...base,group:2,records:[2,3]})),1),ReportError)
 })
+
+
+import { serializePolicies,csvArguments } from '../src/policies.ts'
+test('rule builder emits exact positional CLI vocabulary',()=>{
+  const rules=[{kind:'id',required:true},{kind:'toman',required:false},{kind:'jalali',required:true}] as const
+  assert.equal(serializePolicies(rules),'id,toman?,jalali')
+  assert.deepEqual(csvArguments(rules),['audit-csv','--schema','id,toman?,jalali'])
+  assert.throws(()=>serializePolicies([]))
+  assert.throws(()=>serializePolicies(Array.from({length:1025},()=>({kind:'text',required:true}))))
+  assert.throws(()=>serializePolicies([{kind:'text; rm' as any,required:true}]))
+})

@@ -53,3 +53,15 @@ test('human decisions remain review-only and reset with session',async({page})=>
   await page.getByRole('button',{name:'Clear session'}).click()
   await expect(page.getByText('No report loaded')).toBeVisible()
 })
+
+
+test('rule builder emits ordered typed policies without running a command',async({page})=>{
+  await page.goto('/')
+  await page.getByLabel('Switch language').click()
+  await page.getByTestId('rules-toggle').click()
+  await page.getByTestId('rule-kind-0').selectOption('id')
+  await page.getByTestId('rule-add').click()
+  await page.getByTestId('rule-kind-1').selectOption('toman')
+  await page.getByTestId('rule-required-1').uncheck()
+  await expect(page.getByTestId('rule-spec')).toHaveValue('id,toman?')
+})
