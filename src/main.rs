@@ -21,6 +21,7 @@ fn bounded_line<R: BufRead>(reader: &mut R, line: &mut Vec<u8>) -> io::Result<bo
 
 fn run() -> io::Result<bool> {
     let args: Vec<_> = std::env::args().skip(1).collect();
+    if args.as_slice() == ["audit-jsonl"] { return audit_jsonl(); }
     if args.as_slice() == ["discover-csv"] { return discover_csv(); }
     if args.as_slice() == ["audit-csv"] { return audit_csv(None); }
     if let [cmd, flag, spec] = args.as_slice() {
@@ -35,7 +36,7 @@ fn run() -> io::Result<bool> {
     let json = match args.as_slice() {
         [cmd] if cmd == "audit" => false,
         [cmd, flag] if cmd == "audit" && flag == "--jsonl" => true,
-        _ => return Err(io::Error::new(io::ErrorKind::InvalidInput, "usage: farsiintegrity audit [--jsonl] | discover-csv | audit-csv [--schema text,id,decimal?] (stdin)")),
+        _ => return Err(io::Error::new(io::ErrorKind::InvalidInput, "usage: farsiintegrity audit [--jsonl] | audit-jsonl | discover-csv | audit-csv [--schema text,id,decimal?] (stdin)")),
     };
     let stdin = io::stdin();
     let mut reader = stdin.lock();
@@ -60,6 +61,27 @@ fn run() -> io::Result<bool> {
     out.flush()?;
     Ok(found)
 }
+fn audit_jsonl() -> io::Result<bool> {
+    let mut reader = io::stdin().lock();
+    let mut out = io::BufWriter::new(io::stdout().lock());
+    let mut line = Vec::new();
+    let mut record = 0u64;
+    let mut found = false;
+    while bounded_line(&mut reader, &mut line)? {
+        record = record.checked_add(1).ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "record count overflow"))?;
+        let input = std::str::from_utf8(&line)
+            .map_err(|_| io::Error::new(io::ErrorKind::InvalidData, "input is not valid UTF-8"))?;
+        let findings = farsiintegrity::jsonl::audit_json_record(input)
+            .map_err(|reason| io::Error::new(io::ErrorKind::InvalidData, format!("record {}: {}", record, reason)))?;
+        for f in findings {
+            found = true;
+            writeln!(out, "{{\"schema_version\":1,\"record\":{},\"string_index\":{},\"kind\":\"{}\",\"byte_offset\":{},\"code\":\"{}\"}}", record, f.string_index, f.kind, f.byte_offset, f.code)?;
+        }
+    }
+    out.flush()?;
+    Ok(found)
+}
+
 fn audit_csv(policies: Option<&[farsiintegrity::rules::Policy]>) -> io::Result<bool> {
     let mut reader = io::stdin().lock();
     let mut out = io::BufWriter::new(io::stdout().lock());

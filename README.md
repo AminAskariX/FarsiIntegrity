@@ -25,3 +25,9 @@ See [CSV audit contract](docs/CSV.md) for bounded, read-only CSV inspection.
 
 ### Typed CSV
 See [explicit column policies](docs/SCHEMA.md).
+
+### JSON Lines
+`cargo run -- audit-jsonl < records.jsonl` checks decoded keys and string values, rejects duplicate keys, and emits private ordinal diagnostics. [JSONL guide](docs/JSONL.md). [CSV discovery](docs/DISCOVERY.md).
+
+## License
+[Apache-2.0](LICENSE).

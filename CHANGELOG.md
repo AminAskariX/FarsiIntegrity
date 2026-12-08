@@ -12,3 +12,7 @@
 
 - Added exact rial/toman validation and bounded Solar Hijri date policies.
 - Added CLI integration coverage for money, dates, optional fields and private reports.
+
+- Added aggregate CSV discovery and scale tests.
+- Added bounded JSONL auditing with duplicate decoded-key rejection, private coordinates and regression tests.
+- Included the complete Apache-2.0 license text from SPDX.

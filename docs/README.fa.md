@@ -17,3 +17,8 @@ cargo run -- audit < input.txt
 [راهنمای ممیزی CSV](CSV.md) برای بررسی جریانی و فقط‌خواندنی فایل‌ها.
 
 [قوانین نوع‌دار ستون‌ها](SCHEMA.md)
+
+### ممیزی JSONL
+`cargo run -- audit-jsonl < records.jsonl` برای بررسی کلید و مقادیر رشته‌ای بدون افشای متن اصلی. [راهنمای دوزبانه](JSONL.md) · [کشف ساختار CSV](DISCOVERY.md).
+
+[مجوز Apache-2.0](../LICENSE)
