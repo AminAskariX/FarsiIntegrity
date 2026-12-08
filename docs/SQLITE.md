@@ -14,3 +14,9 @@ Discovery lists ordinary main-schema tables, column counts, and optionally table
 ## فارسی
 
 تنها از نسخه پشتیبان معتبر و بسته‌شده SQLite در حالت rollback و بدون فایل جانبی WAL/SHM/journal استفاده کنید. این ابزار پایگاه داده زنده را مهاجرت یا اصلاح نمی‌کند. کشف ساختار تعداد ستون‌های جدول‌های عادی و در صورت درخواست صریح نام آن‌ها را نشان می‌دهد. ممیزی فقط مقادیر TEXT را می‌خواند و مختصات ترتیبی یافته‌ها را گزارش می‌کند؛ این شماره‌ها شناسه پایدار رکورد نیستند. مقادیر اصلی و خطاهای خام پایگاه داده چاپ نمی‌شوند. سقف اسکن ۱۰۰ هزار رکورد، ۱۰۲۴ ستون/جدول و ۲۵۶ KiB متن است. اعتبارسنجی روابط، کلید خارجی و مهاجرت در این مرحله انجام نمی‌شود. گزارش ناقص با کد خروج ۲ معتبر نیست.
+
+## Relationship graph / نمودار روابط
+
+`farsiintegrity graph-sqlite --db snapshot.db` emits primary-key column counts and declared foreign-key edges (including composite keys and self-references), using the same sorted one-based table ordinals as discovery. Constraint IDs are SQLite's zero-based IDs local to the child table. A null parent means the declared target was not among the ordinary discovered tables. At most 16,384 foreign-key column parts are processed. No names or values are emitted. This command is metadata only; exit 0 indicates successful discovery, not valid foreign-key data. It does not check orphan rows, key uniqueness or migration order.
+
+در فرمان `graph-sqlite` تعداد ستون‌های کلید اصلی و روابط اعلام‌شده با شماره ترتیبی جدول‌ها گزارش می‌شود. کلیدهای مرکب و ارجاع به خود پشتیبانی می‌شوند. والد null یعنی جدول مقصد در فهرست جدول‌های عادی کشف نشده است. نام و مقدار داده منتشر نمی‌شود. سقف ۱۶٬۳۸۴ جزء کلید خارجی است. این مرحله فقط تحلیل فراداده است و صحت رکوردها یا ترتیب مهاجرت را تضمین نمی‌کند.

@@ -22,3 +22,5 @@
 - Added cross-platform development archive pipeline, checksums, packaging tests and project banner.
 
 - Added read-only discovery and text audit of standalone SQLite snapshots with private findings and integration tests.
+
+- Fix SQLite column-count decoding (checked i64 to usize conversion); add private declared foreign-key graph, composite/self-reference coverage and docs.

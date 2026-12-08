@@ -47,12 +47,17 @@ pub struct Table {
 
 pub fn discover(path: &Path) -> io::Result<Vec<Table>> {
     let conn = open_snapshot(path)?;
+    discover_connection(&conn)
+}
+
+fn discover_connection(conn: &Connection) -> io::Result<Vec<Table>> {
     let mut stmt = db(conn.prepare("SELECT name, ncol FROM pragma_table_list WHERE schema='main' AND type='table' AND substr(name,1,7) <> 'sqlite_' ORDER BY name COLLATE BINARY LIMIT 1025"))?;
     let mut rows = db(stmt.query([]))?;
     let mut tables = Vec::new();
     while let Some(row) = db(rows.next())? {
         let name: String = db(row.get(0))?;
-        let columns: usize = db(row.get(1))?;
+        let count: i64 = db(row.get(1))?;
+        let columns = usize::try_from(count).map_err(|_| invalid("invalid SQLite column count"))?;
         if tables.len() == MAX_TABLES || name.len() > MAX_NAME_BYTES || columns > MAX_COLUMNS {
             return Err(invalid("SQLite schema limit exceeded"));
         }
@@ -97,4 +102,63 @@ pub fn audit_table(
         }
     }
     Ok(found)
+}
+
+
+pub const MAX_RELATION_PARTS: usize = 16_384;
+
+#[derive(Debug)]
+pub struct Relation {
+    pub child: usize,
+    pub parent: Option<usize>,
+    pub constraint: i64,
+    pub columns: usize,
+}
+
+#[derive(Debug)]
+pub struct Graph {
+    pub primary_key_columns: Vec<usize>,
+    pub relations: Vec<Relation>,
+}
+
+/// Reports only declared relations. No row scan or migration.
+pub fn graph(path: &Path) -> io::Result<Graph> {
+    let conn = open_snapshot(path)?;
+    let tables = discover_connection(&conn)?;
+    let mut primary_key_columns = Vec::new();
+    let mut relations: Vec<Relation> = Vec::new();
+    let mut parts = 0usize;
+    for (i, table) in tables.iter().enumerate() {
+        let count: i64 = db(conn.query_row(
+            "SELECT count(*) FROM pragma_table_xinfo(?1, 'main') WHERE pk > 0",
+            [&table.name], |r| r.get(0)))?;
+        let count = usize::try_from(count).map_err(|_| invalid("invalid primary key count"))?;
+        if count > table.columns { return Err(invalid("invalid primary key count")); }
+        primary_key_columns.push(count);
+        let mut stmt = db(conn.prepare(
+            "SELECT id, seq, \"table\" FROM pragma_foreign_key_list(?1, 'main') ORDER BY id, seq"))?;
+        let mut rows = db(stmt.query([&table.name]))?;
+        while let Some(row) = db(rows.next())? {
+            parts += 1;
+            if parts > MAX_RELATION_PARTS { return Err(invalid("SQLite relationship limit exceeded")); }
+            let id: i64 = db(row.get(0))?;
+            let seq: i64 = db(row.get(1))?;
+            let target: String = db(row.get(2))?;
+            if id < 0 || seq < 0 || target.len() > MAX_NAME_BYTES {
+                return Err(invalid("invalid SQLite relationship metadata"));
+            }
+            let parent = tables.iter().position(|t| t.name.eq_ignore_ascii_case(&target)).map(|n| n+1);
+            if seq == 0 {
+                relations.push(Relation { child: i+1, parent, constraint: id, columns: 1 });
+            } else {
+                let previous = relations.last_mut().ok_or_else(|| invalid("invalid SQLite foreign key sequence"))?;
+                if previous.child != i+1 || previous.constraint != id || previous.parent != parent ||
+                    i64::try_from(previous.columns).ok() != Some(seq) {
+                    return Err(invalid("invalid SQLite foreign key sequence"));
+                }
+                previous.columns += 1;
+            }
+        }
+    }
+    Ok(Graph { primary_key_columns, relations })
 }

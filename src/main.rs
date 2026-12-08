@@ -27,6 +27,7 @@ fn run() -> io::Result<bool> {
     }
     if let [cmd, flag, path] = args.as_slice() {
         if cmd == "discover-sqlite" && flag == "--db" { return discover_sqlite(path, false); }
+        if cmd == "graph-sqlite" && flag == "--db" { return graph_sqlite(path); }
     }
     if let [cmd, flag, path, names] = args.as_slice() {
         if cmd == "discover-sqlite" && flag == "--db" && names == "--names" { return discover_sqlite(path, true); }
@@ -54,7 +55,7 @@ fn run() -> io::Result<bool> {
     let json = match args.as_slice() {
         [cmd] if cmd == "audit" => false,
         [cmd, flag] if cmd == "audit" && flag == "--jsonl" => true,
-        _ => return Err(io::Error::new(io::ErrorKind::InvalidInput, "usage: farsiintegrity audit [--jsonl] | discover-sqlite --db PATH [--names] | audit-sqlite --db PATH --table NAME | audit-jsonl | discover-csv | candidates-csv --column N | audit-csv [--schema text,id,decimal?] (stdin)")),
+        _ => return Err(io::Error::new(io::ErrorKind::InvalidInput, "usage: farsiintegrity audit [--jsonl] | discover-sqlite --db PATH [--names] | graph-sqlite --db PATH | audit-sqlite --db PATH --table NAME | audit-jsonl | discover-csv | candidates-csv --column N | audit-csv [--schema text,id,decimal?] (stdin)")),
     };
     let stdin = io::stdin();
     let mut reader = stdin.lock();
@@ -86,6 +87,19 @@ fn discover_sqlite(path: &str, names: bool) -> io::Result<bool> {
         let mut report = serde_json::json!({"schema_version":1,"table":i+1,"columns":table.columns});
         if names { report["name"] = serde_json::json!(&table.name); }
         writeln!(out, "{}", report)?;
+    }
+    out.flush()?;
+    Ok(false)
+}
+
+fn graph_sqlite(path: &str) -> io::Result<bool> {
+    let graph = farsiintegrity::sqlite::graph(std::path::Path::new(path))?;
+    let mut out = io::BufWriter::new(io::stdout().lock());
+    for (i, count) in graph.primary_key_columns.iter().enumerate() {
+        writeln!(out, "{}", serde_json::json!({"schema_version":1,"kind":"table","table":i+1,"primary_key_columns":count}))?;
+    }
+    for relation in graph.relations {
+        writeln!(out, "{}", serde_json::json!({"schema_version":1,"kind":"foreign_key","child":relation.child,"parent":relation.parent,"constraint":relation.constraint,"columns":relation.columns}))?;
     }
     out.flush()?;
     Ok(false)

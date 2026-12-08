@@ -35,3 +35,6 @@ Base HEAD: 6bcaf78d4fd4a0909486691fc6084dccc6eefe73. Main only, no open PRs or r
 
 ## SQLite iteration — 2026-12-08
 Base HEAD: 910e0150e896c1688768626dd503a6f2f35e5316. Packaging CI queued: https://github.com/AminAskariX/FarsiIntegrity/actions/runs/48091416135. Added pinned bundled rusqlite adapter for trusted offline rollback-mode snapshots, ordinary table discovery, explicit names opt-in, read-only text scanning, limits, redacted errors, tests for unchanged source bytes, identifier quoting and sidecar rejection, bilingual guide and package inclusion. Tests authored, no local Cargo; CI pending. No foreign-key audit, live database support, dependency security review or stable release yet.
+
+## SQLite CI repair and graph — 2026-12-08
+Base HEAD: e5de02e6ee013b5d18ed0e0bee318ebf36b7e681. Main only, no open PRs/releases. CI run https://github.com/AminAskariX/FarsiIntegrity/actions/runs/48091850231 failed on Ubuntu with E0277 (`usize: FromSql`); Windows/macOS cancelled. Fixed by decoding i64 then checked conversion. Added declared PK counts and FK graph with bounded parts, ordinal-only output, composite/self-reference/missing-parent tests and source-byte checks. No local Cargo; new CI pending. No row-level FK integrity or migration yet. Next: verify CI, add row-level constraints, dry-run planning and lockfile. No stable release.

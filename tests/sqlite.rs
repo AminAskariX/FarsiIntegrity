@@ -64,3 +64,33 @@ fn rejects_missing_and_sidecar_snapshots() {
     std::fs::write(&sidecar, b"synthetic").unwrap();
     assert!(farsiintegrity::sqlite::discover(&path).is_err());
 }
+
+
+#[test]
+fn graph_preserves_composite_edges_and_redacts_names() {
+    let fixture = Fixture::new();
+    let path = fixture.path();
+    {
+        let conn = Connection::open(&path).unwrap();
+        conn.execute_batch("PRAGMA foreign_keys=OFF;
+            CREATE TABLE private_parent(a TEXT,b TEXT,PRIMARY KEY(a,b));
+            CREATE TABLE private_child(a TEXT,b TEXT,c TEXT,
+                FOREIGN KEY(a,b) REFERENCES PRIVATE_PARENT(a,b),
+                FOREIGN KEY(c) REFERENCES absent_parent(id));
+            CREATE TABLE self_ref(id INTEGER PRIMARY KEY,parent INTEGER REFERENCES self_ref(id));").unwrap();
+    }
+    let before = std::fs::read(&path).unwrap();
+    let output = Command::new(env!("CARGO_BIN_EXE_farsiintegrity"))
+        .args(["graph-sqlite","--db"]).arg(&path).output().unwrap();
+    assert!(output.status.success());
+    let report = String::from_utf8(output.stdout).unwrap();
+    let rows: Vec<serde_json::Value> = report.lines().map(|s| serde_json::from_str(s).unwrap()).collect();
+    assert_eq!(rows.len(), 6);
+    assert_eq!(rows[1]["primary_key_columns"], 2);
+    assert!(rows.iter().any(|r| r["child"] == 1 && r["parent"] == 2 && r["columns"] == 2));
+    assert!(rows.iter().any(|r| r["kind"] == "foreign_key" && r["child"] == 1 && r["parent"].is_null()));
+    assert!(rows.iter().any(|r| r["child"] == 3 && r["parent"] == 3));
+    assert!(!report.contains("private"));
+    assert!(!report.contains("absent_parent"));
+    assert_eq!(std::fs::read(&path).unwrap(), before);
+}
