@@ -36,3 +36,20 @@ test('renders plan and rehearsal modes with safe summaries',async({page})=>{
   await page.getByTestId('file').setInputFiles({name:'simulation.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({schema_version:1,kind:'normalization_simulation',staging_only:true,scanned:5,text_rows:4,changed:1,collision_groups:0,rollback_verified:true}))})
   await expect(page.getByTestId('rollback')).toContainText('verified in report')
 })
+
+
+test('human decisions remain review-only and reset with session',async({page})=>{
+  await page.goto('/')
+  await page.getByLabel('Switch language').click()
+  await page.getByTestId('mode').selectOption('candidates')
+  await page.getByTestId('exit').selectOption('1')
+  await page.getByTestId('file').setInputFiles({name:'candidates.jsonl',mimeType:'application/json',buffer:Buffer.from('{"schema_version":1,"column":2,"group":1,"records":[1,3]}\n')})
+  await expect(page.getByTestId('review-pending')).toHaveText('1')
+  await page.getByTestId('decision-1-confirmed').click()
+  await expect(page.getByTestId('review-confirmed')).toHaveText('1')
+  const download=page.waitForEvent('download')
+  await page.getByRole('button',{name:'Download review manifest'}).click()
+  expect((await download).suggestedFilename()).toBe('farsiintegrity-candidate-review.json')
+  await page.getByRole('button',{name:'Clear session'}).click()
+  await expect(page.getByText('No report loaded')).toBeVisible()
+})

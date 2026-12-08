@@ -36,3 +36,25 @@ test('simulation validates limits and rollback status',()=>{
   assert.equal(parseSimulation(bytes(JSON.stringify(s)),1).changed,2)
   for(const bad of [{...s,changed:9},{...s,rollback_verified:false},{...s,collision_groups:3},{...s,scanned:100001}])assert.throws(()=>parseSimulation(bytes(JSON.stringify(bad)),1),ReportError)
 })
+
+
+import { parseCandidates, reviewManifest } from '../src/candidates.ts'
+test('candidate import and review manifest bind decisions to report hash',()=>{
+  const text=[{schema_version:1,column:2,group:1,records:[1,3]},{schema_version:1,column:2,group:2,records:[2,4]}].map(r=>JSON.stringify(r)).join('\n')
+  const r=parseCandidates(bytes(text),1)
+  assert.equal(r.recordCount,4)
+  const manifest=reviewManifest(r,'a'.repeat(64),{1:'confirmed'})
+  assert.deepEqual(manifest.decisions,[{group:1,decision:'confirmed'},{group:2,decision:'pending'}])
+  assert.equal(manifest.execution_authorized,false)
+  assert.throws(()=>reviewManifest(r,'bad',{}),ReportError)
+  assert.throws(()=>reviewManifest(r,'a'.repeat(64),{3:'rejected'}),ReportError)
+  assert.throws(()=>parseCandidates(bytes(text),0),ReportError)
+  assert.deepEqual(parseCandidates(bytes(''),0).groups,[])
+})
+test('rejects overlapping groups, noncanonical ordinals and raw values',()=>{
+  const base={schema_version:1,column:2,group:1,records:[1,3]}
+  for(const bad of [{...base,records:[3,1]},{...base,records:[1,1]},{...base,records:[1,100001]},{...base,raw:'private'}]){
+    assert.throws(()=>parseCandidates(bytes(JSON.stringify(bad)),1),ReportError)
+  }
+  assert.throws(()=>parseCandidates(bytes(JSON.stringify(base)+'\n'+JSON.stringify({...base,group:2,records:[2,3]})),1),ReportError)
+})

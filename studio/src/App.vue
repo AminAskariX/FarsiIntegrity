@@ -1,11 +1,15 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { CODES, MAX_BYTES, parseReport, parsePlan, parseSimulation, ReportError, type Code, type Report, type Plan, type Simulation } from './report.ts'
+import CandidateReview from './CandidateReview.vue'
+import { parseCandidates, type Candidates } from './candidates.ts'
+const candidates = ref<Candidates|null>(null)
+const candidateDigest = ref('')
 const lang = ref<'fa'|'en'>('fa')
 const theme = ref<'light'|'dark'>('dark')
 const exit = ref<number>(-1)
 const report = ref<Report|null>(null)
-const mode = ref<'findings'|'plan'|'simulation'>('findings')
+const mode = ref<'findings'|'plan'|'simulation'|'candidates'>('findings')
 const plan = ref<Plan|null>(null)
 const simulation = ref<Simulation|null>(null)
 const error = ref('')
@@ -27,7 +31,7 @@ const distribution = computed(()=>CODES.flatMap(code=>{const n=report.value?.cou
 watch([lang,theme],()=>{document.documentElement.lang=lang.value;document.documentElement.dir=lang.value==='fa'?'rtl':'ltr';document.documentElement.dataset.theme=theme.value},{immediate:true})
 watch(filter,()=>page.value=1)
 watch([exit,mode],()=>clear())
-function clear(){generation++;loading.value=false;report.value=null;plan.value=null;simulation.value=null;error.value='';filter.value='all';page.value=1;if(fileInput.value)fileInput.value.value=''}
+function clear(){generation++;loading.value=false;report.value=null;plan.value=null;simulation.value=null;candidates.value=null;candidateDigest.value='';error.value='';filter.value='all';page.value=1;if(fileInput.value)fileInput.value.value=''}
 async function load(event:Event){
   const input=event.target as HTMLInputElement
   const file=input.files?.[0]
@@ -42,7 +46,13 @@ async function load(event:Event){
     if(token!==generation)return
     if(mode.value==='plan')plan.value=parsePlan(bytes,exit.value)
     else if(mode.value==='simulation')simulation.value=parseSimulation(bytes,exit.value)
-    else report.value=parseReport(bytes,exit.value)
+    else if(mode.value==='candidates'){
+      const parsed=parseCandidates(bytes,exit.value)
+      const hash=await crypto.subtle.digest('SHA-256',bytes)
+      if(token!==generation)return
+      candidateDigest.value=Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('')
+      candidates.value=parsed
+    }else report.value=parseReport(bytes,exit.value)
   }catch(e){if(token===generation)error.value=e instanceof ReportError?e.reason:'read'}
   finally{if(token===generation)loading.value=false}
 }
@@ -56,7 +66,7 @@ async function load(event:Event){
     <main>
       <section class="hero"><div><p class="eyebrow">DATA QUALITY / WORKSPACE</p><h1>{{t.title}}</h1><p>{{t.intro}}</p></div><div class="hero-mark" aria-hidden="true"><span></span><span></span><span></span><b>✓</b></div></section>
       <section class="panel import"><div><h2>{{t.import}}</h2><p>{{t.help}}</p></div><div class="fields">
-        <label>{{lang==='fa'?'نوع گزارش':'Report type'}}<select v-model="mode" data-testid="mode"><option value="findings">{{lang==='fa'?'یافته‌های ممیزی':'Audit findings'}}</option><option value="plan">{{lang==='fa'?'برنامه وابستگی':'Dependency plan'}}</option><option value="simulation">{{lang==='fa'?'شبیه‌سازی تراکنش':'Transaction rehearsal'}}</option></select></label>
+        <label>{{lang==='fa'?'نوع گزارش':'Report type'}}<select v-model="mode" data-testid="mode"><option value="findings">{{lang==='fa'?'یافته‌های ممیزی':'Audit findings'}}</option><option value="plan">{{lang==='fa'?'برنامه وابستگی':'Dependency plan'}}</option><option value="candidates">{{lang==='fa'?'بررسی تطابق رکوردها':'Candidate review'}}</option><option value="simulation">{{lang==='fa'?'شبیه‌سازی تراکنش':'Transaction rehearsal'}}</option></select></label>
         <label>{{t.exit}}<select v-model.number="exit" data-testid="exit"><option :value="-1">—</option><option :value="0">0 · {{t.zero}}</option><option :value="1">1 · {{t.total}}</option><option :value="2">2 · Error</option></select></label>
         <label class="file">{{t.pick}}<input ref="fileInput" type="file" accept=".jsonl,.ndjson,.json,.txt" data-testid="file" :disabled="exit!==0&&exit!==1" @change="load"></label>
         <button class="secondary" @click="clear">{{t.clear}}</button>
@@ -79,6 +89,7 @@ async function load(event:Event){
           <p data-testid="rollback">{{lang==='fa'?'بازگشت در محیط موقت: تأییدشده در گزارش':'Staging rollback: verified in report'}}</p>
         </section>
       </template>
+      <CandidateReview v-else-if="candidates" :key="generation" :report="candidates" :digest="candidateDigest" :lang="lang"/>
       <section v-else class="panel empty"><div class="empty-icon" aria-hidden="true">◎</div><h2>{{t.empty}}</h2><p>{{t.note}}</p></section>
     </main>
     <footer><span>م. امین عسکری | AminAskariX.ir</span><span>PERSIAN ROOTS. DIGITAL FUTURE.</span></footer>

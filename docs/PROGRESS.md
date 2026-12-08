@@ -59,3 +59,6 @@ Base HEAD: 15846e85900a63aa87adbd16e4839aa5c84b0a0d. Main only, no open PRs or r
 
 ## Studio summary views — 2026-12-08
 Base HEAD: d49ce141d9655529892d0f01160e4d19b2bf2609. Main only, no open PRs/releases. Studio CI 48098340894 failed at npm test with ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX (parameter property); replaced with explicit class field. Added strict bounded plan and simulation parsers, partition/count/exit consistency, separate local views, mobile layout and unit/browser regressions. Raw graph/candidate import, direct Rust integration, npm lockfile pending. New CI pending; no browser test success claimed. No stable release.
+
+## Candidate review workspace — 2026-12-08
+Base HEAD: c3758b47c2cb3d602ec2fabe15ac68376e057f3c. Main only, no open PRs/releases. Confirmed Rust CI 48098840109 and Studio CI 48098840065 succeeded, including npm tests, Vue build and Chromium browser tests. Added strict candidate group parser, human review status, bounded record pagination, local decision manifest with exact report SHA-256 and explicit execution_authorized=false, parser/browser tests, bilingual guide. New CI pending; no source snapshot binding or automatic merge, npm lockfile pending. Next: verify current tests, lock npm dependencies, local Rust integration and remaining adapters. No stable release.

@@ -38,3 +38,5 @@
 - Add local bilingual Vue/TypeScript Studio report viewer, strict bounded parser, dark/light themes, filters, pagination, unit/browser tests and independent CI.
 
 - Fix Node strip-only TypeScript incompatibility; add Studio dependency plan and staging rehearsal summary views with parser/browser regressions.
+
+- Add local candidate review workspace, bounded validation, paginated record coordinates and SHA-256-bound review-only decision export.
