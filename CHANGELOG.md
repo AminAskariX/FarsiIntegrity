@@ -54,3 +54,5 @@
 - Add bounded exact composite CSV candidate matching (up to eight distinct columns), backward-compatible reports and Studio review support.
 
 - Add restricted read-only XLSX worksheet discovery and Rust Unicode text audit adapter, privacy/limit tests and packaged documentation.
+
+- Display validated XLSX findings in Studio with actual worksheet and sparse cell coordinates; reject mixed worksheet reports.

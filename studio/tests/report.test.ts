@@ -81,3 +81,16 @@ test('composite candidate import retains ordered columns and rejects mixed forma
   }
   assert.throws(()=>parseCandidates(bytes(JSON.stringify(base)+'\n'+JSON.stringify({...base,group:2,columns:[1,2],records:[2,4]})),1),ReportError)
 })
+
+
+test('Excel findings retain real sparse coordinates and one explicit worksheet',()=>{
+  const base={schema_version:1,sheet:2,record:7,column:16384,byte_offset:4,code:'unicode.arabic-letter'}
+  const result=parseReport(bytes(JSON.stringify(base)),1)
+  assert.equal(result.sheet,2)
+  assert.deepEqual(result.findings[0],{code:'unicode.arabic-letter',sheet:2,record:7,column:16384,offset:4,count:1})
+  for(const bad of [{...base,sheet:0},{...base,sheet:257},{...base,column:16385},{...base,record:1048577},{...base,code:'schema.money'},{...base,value:'private'}]){
+    assert.throws(()=>parseReport(bytes(JSON.stringify(bad)),1),ReportError)
+  }
+  assert.throws(()=>parseReport(bytes(JSON.stringify(base)+'\n'+JSON.stringify({...base,sheet:3})),1),ReportError)
+  assert.throws(()=>parseReport(bytes(JSON.stringify(base)+'\n'+line),1),ReportError)
+})

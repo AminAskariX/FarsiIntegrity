@@ -75,3 +75,15 @@ test('composite candidate report shows matching columns',async({page})=>{
   await page.getByTestId('file').setInputFiles({name:'composite.jsonl',mimeType:'application/json',buffer:Buffer.from('{"schema_version":1,"columns":[2,1],"group":1,"records":[1,3]}\n')})
   await expect(page.getByTestId('candidate-columns')).toHaveText('2 · 1')
 })
+
+
+test('Excel report displays worksheet and actual cell coordinates',async({page})=>{
+  await page.goto('/')
+  await page.getByLabel('Switch language').click()
+  await page.getByTestId('exit').selectOption('1')
+  await page.getByTestId('file').setInputFiles({name:'excel.jsonl',mimeType:'application/json',buffer:Buffer.from('{"schema_version":1,"sheet":2,"record":7,"column":4,"byte_offset":0,"code":"unicode.arabic-letter"}\n')})
+  await expect(page.getByTestId('xlsx-sheet')).toHaveText('Worksheet 2')
+  await expect(page.getByRole('columnheader',{name:'Excel row'})).toBeVisible()
+  await expect(page.locator('tbody td').nth(1)).toHaveText('7')
+  await expect(page.locator('tbody td').nth(2)).toHaveText('4')
+})

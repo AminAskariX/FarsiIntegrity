@@ -8,8 +8,8 @@ export const CODES = [
   'schema.jalali', 'schema.money', 'sqlite.foreign-key'
 ] as const
 export type Code = typeof CODES[number]
-export type Finding = { code: Code; record: number; column?: number; offset?: number; count: number }
-export type Report = { findings: Finding[]; counts: Partial<Record<Code, number>>; total: number }
+export type Finding = { code: Code; record: number; sheet?: number; column?: number; offset?: number; count: number }
+export type Report = { findings: Finding[]; counts: Partial<Record<Code, number>>; total: number; sheet?: number }
 export type ImportError = 'size' | 'encoding' | 'format' | 'limit' | 'status'
 export class ReportError extends Error {
   readonly reason: ImportError
@@ -32,7 +32,13 @@ function decode(row: unknown): Finding {
     result = { code, record:r.child, column:r.parent, count:r.count }
   } else {
     if (!int(r.byte_offset,0)) fail()
-    if (int(r.line,1)) {
+    if (Object.hasOwn(r,'sheet')) {
+      allowed = ['schema_version','code','sheet','record','column','byte_offset']
+      if (!code.startsWith('unicode.') || !int(r.sheet,1) || r.sheet>256 ||
+          !int(r.record,1) || r.record>1048576 || !int(r.column,1) || r.column>16384 ||
+          r.byte_offset>=256*1024) fail()
+      result = { code, sheet:r.sheet, record:r.record, column:r.column, offset:r.byte_offset, count:1 }
+    } else if (int(r.line,1)) {
       allowed = ['schema_version','code','line','byte_offset']
       result = { code, record:r.line, offset:r.byte_offset, count:1 }
     } else if (int(r.record,1) && int(r.column,1)) {
@@ -55,18 +61,21 @@ export function parseReport(bytes: Uint8Array, exit: number): Report {
   const findings: Finding[] = []
   const counts: Report['counts'] = {}
   let total = 0
+  let sheet: number|undefined
   for (const raw of text.split('\n')) {
     if (!raw.trim()) continue
     if (raw.length > MAX_LINE || findings.length === MAX_ROWS) throw new ReportError('limit')
     let value: unknown
     try { value = JSON.parse(raw) } catch { fail() }
     const finding = decode(value)
+    if (findings.length && finding.sheet!==sheet) fail()
+    sheet=finding.sheet
     findings.push(finding)
     counts[finding.code] = (counts[finding.code] ?? 0) + finding.count
     total += finding.count
   }
   if ((exit === 0 && total !== 0) || (exit === 1 && total === 0)) throw new ReportError('status')
-  return { findings, counts, total }
+  return { findings, counts, total, ...(sheet===undefined?{}:{sheet}) }
 }
 
 

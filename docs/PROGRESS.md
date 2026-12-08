@@ -83,3 +83,6 @@ Base HEAD: f58f7d3b1733feed1158c02fdbcde9e22d8db50b. Added ordered exact tuple m
 
 ## XLSX adapter — 2026-12-08
 Base HEAD: d90755debf46f7872df708fad15816dad8e46180. Main only, no open PRs/releases. Confirmed Rust CI 48106264201 and Studio CI 48106263984 succeeded. Added standard-library Python XLSX adapter invoking trusted Rust JSONL audit with explicit worksheet, shared/inline/rich strings, sparse real cell coordinates, bounded ZIP/XML/text/report limits, no extraction or source writes, formula exclusion, integration/privacy regressions, package inclusion and bilingual documentation. No local Cargo; CI pending. Restricted transitional OOXML only; not numeric/typed XLSX, Studio import, or hostile-file sandbox. Next: verify current tests, Studio report integration, database adapters and security/performance. No stable release.
+
+## XLSX report viewer — 2026-12-08
+Base HEAD: ddacd7044200f292e5055fd8d8650cafb9afb1dd. Added validated worksheet and Excel coordinate fields to Studio audit reports, one-sheet format consistency, range and privacy checks, bilingual display, parser and browser regressions. Existing 8 MiB/50,000 report limits unchanged. Direct XLSX source opening inside Studio remains pending. CI not yet verified. No stable release. Next: verify XLSX adapter and UI tests, database adapters, desktop and security/performance gates.
