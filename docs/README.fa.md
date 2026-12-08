@@ -22,3 +22,6 @@ cargo run -- audit < input.txt
 `cargo run -- audit-jsonl < records.jsonl` برای بررسی کلید و مقادیر رشته‌ای بدون افشای متن اصلی. [راهنمای دوزبانه](JSONL.md) · [کشف ساختار CSV](DISCOVERY.md).
 
 [مجوز Apache-2.0](../LICENSE)
+
+### رکوردهای احتمالاً تکراری
+`cargo run -- candidates-csv --column 2 < customers.csv` برای تطابق دقیق ستون منتخب بدون ادغام داده. [راهنما](CANDIDATES.md).

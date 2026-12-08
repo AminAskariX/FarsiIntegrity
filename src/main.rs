@@ -25,6 +25,11 @@ fn run() -> io::Result<bool> {
     if args.as_slice() == ["discover-csv"] { return discover_csv(); }
     if args.as_slice() == ["audit-csv"] { return audit_csv(None); }
     if let [cmd, flag, spec] = args.as_slice() {
+        if cmd == "candidates-csv" && flag == "--column" {
+            let column = spec.parse::<usize>().ok().filter(|n| (1..=farsiintegrity::csv::MAX_COLUMNS).contains(n))
+                .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "invalid candidate column"))?;
+            return candidates_csv(column);
+        }
         if cmd == "audit-csv" && flag == "--schema" {
             let policies = spec.split(',').map(farsiintegrity::rules::Policy::parse)
                 .collect::<Option<Vec<_>>>()
@@ -36,7 +41,7 @@ fn run() -> io::Result<bool> {
     let json = match args.as_slice() {
         [cmd] if cmd == "audit" => false,
         [cmd, flag] if cmd == "audit" && flag == "--jsonl" => true,
-        _ => return Err(io::Error::new(io::ErrorKind::InvalidInput, "usage: farsiintegrity audit [--jsonl] | audit-jsonl | discover-csv | audit-csv [--schema text,id,decimal?] (stdin)")),
+        _ => return Err(io::Error::new(io::ErrorKind::InvalidInput, "usage: farsiintegrity audit [--jsonl] | audit-jsonl | discover-csv | candidates-csv --column N | audit-csv [--schema text,id,decimal?] (stdin)")),
     };
     let stdin = io::stdin();
     let mut reader = stdin.lock();
@@ -107,6 +112,21 @@ fn audit_csv(policies: Option<&[farsiintegrity::rules::Policy]>) -> io::Result<b
     }
     out.flush()?;
     Ok(found)
+}
+
+fn candidates_csv(column: usize) -> io::Result<bool> {
+    let groups = farsiintegrity::candidates::find_csv_candidates(&mut io::stdin().lock(), column)?;
+    let mut out = io::BufWriter::new(io::stdout().lock());
+    for (i, group) in groups.iter().enumerate() {
+        write!(out, "{{\"schema_version\":1,\"column\":{},\"group\":{},\"records\":[", column, i + 1)?;
+        for (j, record) in group.records.iter().enumerate() {
+            if j > 0 { write!(out, ",")?; }
+            write!(out, "{}", record)?;
+        }
+        writeln!(out, "]}}")?;
+    }
+    out.flush()?;
+    Ok(!groups.is_empty())
 }
 
 fn discover_csv() -> io::Result<bool> {

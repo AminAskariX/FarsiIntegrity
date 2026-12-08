@@ -31,3 +31,6 @@ See [explicit column policies](docs/SCHEMA.md).
 
 ## License
 [Apache-2.0](LICENSE).
+
+### Duplicate candidates
+`cargo run -- candidates-csv --column 2 < customers.csv` finds exact normalized candidates without exposing keys or merging records. [Candidate guide](docs/CANDIDATES.md).

@@ -16,3 +16,5 @@
 - Added aggregate CSV discovery and scale tests.
 - Added bounded JSONL auditing with duplicate decoded-key rejection, private coordinates and regression tests.
 - Included the complete Apache-2.0 license text from SPDX.
+
+- Added bounded exact normalized candidate grouping for explicit CSV columns; coordinate-only results, no merging.
