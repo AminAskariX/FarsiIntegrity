@@ -21,6 +21,7 @@ fn bounded_line<R: BufRead>(reader: &mut R, line: &mut Vec<u8>) -> io::Result<bo
 
 fn run() -> io::Result<bool> {
     let args: Vec<_> = std::env::args().skip(1).collect();
+    if args.as_slice() == ["discover-csv"] { return discover_csv(); }
     if args.as_slice() == ["audit-csv"] { return audit_csv(None); }
     if let [cmd, flag, spec] = args.as_slice() {
         if cmd == "audit-csv" && flag == "--schema" {
@@ -34,7 +35,7 @@ fn run() -> io::Result<bool> {
     let json = match args.as_slice() {
         [cmd] if cmd == "audit" => false,
         [cmd, flag] if cmd == "audit" && flag == "--jsonl" => true,
-        _ => return Err(io::Error::new(io::ErrorKind::InvalidInput, "usage: farsiintegrity audit [--jsonl] | audit-csv [--schema text,id,decimal?] (stdin)")),
+        _ => return Err(io::Error::new(io::ErrorKind::InvalidInput, "usage: farsiintegrity audit [--jsonl] | discover-csv | audit-csv [--schema text,id,decimal?] (stdin)")),
     };
     let stdin = io::stdin();
     let mut reader = stdin.lock();
@@ -85,6 +86,32 @@ fn audit_csv(policies: Option<&[farsiintegrity::rules::Policy]>) -> io::Result<b
     out.flush()?;
     Ok(found)
 }
+
+fn discover_csv() -> io::Result<bool> {
+    let mut reader = io::stdin().lock();
+    let mut out = io::BufWriter::new(io::stdout().lock());
+    let mut stats: Vec<(u64, u64, u64)> = Vec::new();
+    let mut records = 0u64;
+    while let Some(fields) = farsiintegrity::csv::read_record(&mut reader)? {
+        if records == 0 { stats.resize(fields.len(), (0, 0, 0)); }
+        if fields.len() != stats.len() {
+            return Err(io::Error::new(io::ErrorKind::InvalidData, "inconsistent CSV column count"));
+        }
+        records = records.checked_add(1).ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "record count overflow"))?;
+        for (field, stat) in fields.iter().zip(stats.iter_mut()) {
+            if field.is_empty() { stat.0 += 1; continue; }
+            let normalized = farsiintegrity::normalize(field, farsiintegrity::DigitPolicy::Ascii);
+            if !normalized.is_empty() && normalized.bytes().all(|b| b.is_ascii_digit()) { stat.1 += 1; }
+            if normalized.len() > 1 && normalized.starts_with('0') && normalized.bytes().all(|b| b.is_ascii_digit()) { stat.2 += 1; }
+        }
+    }
+    for (i, (empty, digits, leading_zero)) in stats.into_iter().enumerate() {
+        writeln!(out, "{{\"schema_version\":1,\"column\":{},\"records\":{},\"empty\":{},\"digit_only\":{},\"leading_zero\":{}}}", i+1, records, empty, digits, leading_zero)?;
+    }
+    out.flush()?;
+    Ok(false)
+}
+
 fn main() -> std::process::ExitCode {
     match run() {
         Ok(false) => std::process::ExitCode::SUCCESS,
