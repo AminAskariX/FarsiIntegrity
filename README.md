@@ -48,3 +48,6 @@ Read-only schema discovery and text audit for trusted offline SQLite backups. [S
 `check-fk-sqlite --db snapshot.db` reports aggregate foreign-key violations without row identifiers or values.
 
 `simulate-sqlite --db snapshot.db --table customers --column name --digits preserve` rehearses normalization and verifies rollback on isolated in-memory staging only.
+
+## FarsiIntegrity Studio
+Local Vue 3 / TypeScript report viewer, bilingual RTL/LTR and dark/light themes. [Run the Studio preview](docs/STUDIO.md). Not a migration executor.

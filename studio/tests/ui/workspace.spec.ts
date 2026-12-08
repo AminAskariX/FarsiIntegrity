@@ -1,0 +1,25 @@
+import { test, expect } from '@playwright/test'
+test('local report import, direction switch, and clear',async({page})=>{
+  const external:string[]=[]
+  page.on('request',r=>{if(!r.url().startsWith('http://127.0.0.1:4173/'))external.push(r.url())})
+  await page.goto('/')
+  await expect(page.locator('html')).toHaveAttribute('dir','rtl')
+  await page.getByLabel('Switch language').click()
+  await expect(page.locator('html')).toHaveAttribute('dir','ltr')
+  await page.getByTestId('exit').selectOption('1')
+  await page.getByTestId('file').setInputFiles({name:'report.jsonl',mimeType:'application/json',buffer:Buffer.from('{"schema_version":1,"line":1,"byte_offset":0,"code":"unicode.arabic-letter"}\n')})
+  await expect(page.getByTestId('total')).toHaveText('1')
+  await expect(page.locator('tbody')).toContainText('unicode.arabic-letter')
+  await page.getByRole('button',{name:'Clear session'}).click()
+  await expect(page.getByText('No report loaded')).toBeVisible()
+  expect(external).toEqual([])
+})
+test('rejects private unknown fields on mobile',async({page})=>{
+  await page.setViewportSize({width:390,height:844})
+  await page.goto('/')
+  await page.getByLabel('Switch language').click()
+  await page.getByTestId('exit').selectOption('1')
+  await page.getByTestId('file').setInputFiles({name:'report.jsonl',mimeType:'application/json',buffer:Buffer.from('{"schema_version":1,"line":1,"byte_offset":0,"code":"unicode.arabic-letter","raw":"PRIVATE_TEST"}')})
+  await expect(page.getByRole('alert')).toHaveText('Unsupported report structure.')
+  await expect(page.locator('body')).not.toContainText('PRIVATE_TEST')
+})

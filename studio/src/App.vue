@@ -1,0 +1,67 @@
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import { CODES, MAX_BYTES, parseReport, ReportError, type Code, type Report } from './report.ts'
+const lang = ref<'fa'|'en'>('fa')
+const theme = ref<'light'|'dark'>('dark')
+const exit = ref<number>(-1)
+const report = ref<Report|null>(null)
+const error = ref('')
+const loading = ref(false)
+const filter = ref<Code|'all'>('all')
+const page = ref(1)
+const fileInput = ref<HTMLInputElement|null>(null)
+let generation = 0
+const copy = {
+  fa: { title:'مرکز سلامت داده', intro:'تحلیل محلی گزارش‌های ممیزی فارسی، بدون ارسال داده به سرور.', local:'محلی · فقط‌خواندنی', import:'ورود گزارش JSONL', exit:'کد خروج ممیزی را مشخص کنید', pick:'انتخاب فایل گزارش', clear:'پاک کردن نشست', empty:'گزارشی بارگذاری نشده است', help:'گزارش معتبر CLI را وارد کنید. خروج ۲ یعنی گزارش ناقص و غیرقابل اعتماد.', total:'مجموع یافته‌ها', rules:'قوانین فعال', records:'ردیف‌های گزارش', breakdown:'توزیع یافته‌ها', detail:'جزئیات گزارش', all:'همه قوانین', code:'شناسه قانون', record:'رکورد / جدول', column:'ستون / موقعیت', count:'تعداد', offset:'بایت', prev:'قبلی', next:'بعدی', zero:'بدون یافته', loading:'در حال پردازش', size:'فایل بزرگ‌تر از ۸ MiB است.', encoding:'کدگذاری UTF-8 معتبر نیست.', format:'ساختار گزارش پشتیبانی نمی‌شود.', limit:'سقف تعداد ردیف یا اندازه سطر رد شده است.', status:'کد خروج نامعتبر یا ناسازگار با گزارش است.', read:'خواندن فایل ناموفق بود.', note:'این نسخه مشاهده‌گر گزارش است، نه مجری مهاجرت.' },
+  en: { title:'Data integrity workspace', intro:'Inspect Persian data audit reports locally. Nothing is uploaded.', local:'Local · Read-only', import:'Import JSONL report', exit:'Confirm CLI exit code', pick:'Choose report file', clear:'Clear session', empty:'No report loaded', help:'Import a completed CLI report. Exit 2 means incomplete and untrusted output.', total:'Total findings', rules:'Triggered rules', records:'Report rows', breakdown:'Finding distribution', detail:'Report details', all:'All rules', code:'Rule ID', record:'Record / table', column:'Column / position', count:'Count', offset:'Byte', prev:'Previous', next:'Next', zero:'No findings', loading:'Processing', size:'File exceeds 8 MiB.', encoding:'Invalid UTF-8.', format:'Unsupported report structure.', limit:'Report row or line limit exceeded.', status:'Exit code is invalid or inconsistent with the report.', read:'Could not read the file.', note:'This preview is a report viewer, not a migration executor.' }
+}
+const t = computed(()=>copy[lang.value])
+const number = (n:number) => new Intl.NumberFormat(lang.value==='fa'?'fa-IR':'en-US').format(n)
+const rows = computed(()=>report.value?.findings.filter(r=>filter.value==='all'||r.code===filter.value)??[])
+const pages = computed(()=>Math.max(1,Math.ceil(rows.value.length/25)))
+const visible = computed(()=>rows.value.slice((page.value-1)*25,page.value*25))
+const distribution = computed(()=>CODES.flatMap(code=>{const n=report.value?.counts[code]??0;return n?[{code,n}]:[]}).sort((a,b)=>b.n-a.n))
+watch([lang,theme],()=>{document.documentElement.lang=lang.value;document.documentElement.dir=lang.value==='fa'?'rtl':'ltr';document.documentElement.dataset.theme=theme.value},{immediate:true})
+watch(filter,()=>page.value=1)
+watch(exit,()=>clear())
+function clear(){generation++;loading.value=false;report.value=null;error.value='';filter.value='all';page.value=1;if(fileInput.value)fileInput.value.value=''}
+async function load(event:Event){
+  const input=event.target as HTMLInputElement
+  const file=input.files?.[0]
+  clear()
+  if(!file)return
+  const token=generation
+  loading.value=true
+  try{
+    if(exit.value!==0&&exit.value!==1)throw new ReportError('status')
+    if(file.size>MAX_BYTES)throw new ReportError('size')
+    const bytes=new Uint8Array(await file.arrayBuffer())
+    if(token!==generation)return
+    report.value=parseReport(bytes,exit.value)
+  }catch(e){if(token===generation)error.value=e instanceof ReportError?e.reason:'read'}
+  finally{if(token===generation)loading.value=false}
+}
+</script>
+<template>
+  <div class="shell">
+    <header class="top">
+      <div class="brand"><span class="mark" aria-hidden="true">FI</span><div><strong>FarsiIntegrity</strong><small>STUDIO / 0.1</small></div></div>
+      <div class="controls"><span class="status"><i></i>{{t.local}}</span><button @click="lang=lang==='fa'?'en':'fa'" aria-label="Switch language">{{lang==='fa'?'EN':'فارسی'}}</button><button @click="theme=theme==='dark'?'light':'dark'" aria-label="Switch theme">{{theme==='dark'?'☀':'☾'}}</button></div>
+    </header>
+    <main>
+      <section class="hero"><div><p class="eyebrow">DATA QUALITY / WORKSPACE</p><h1>{{t.title}}</h1><p>{{t.intro}}</p></div><div class="hero-mark" aria-hidden="true"><span></span><span></span><span></span><b>✓</b></div></section>
+      <section class="panel import"><div><h2>{{t.import}}</h2><p>{{t.help}}</p></div><div class="fields">
+        <label>{{t.exit}}<select v-model.number="exit" data-testid="exit"><option :value="-1">—</option><option :value="0">0 · {{t.zero}}</option><option :value="1">1 · {{t.total}}</option><option :value="2">2 · Error</option></select></label>
+        <label class="file">{{t.pick}}<input ref="fileInput" type="file" accept=".jsonl,.ndjson,.json,.txt" data-testid="file" :disabled="exit!==0&&exit!==1" @change="load"></label>
+        <button class="secondary" @click="clear">{{t.clear}}</button>
+      </div><p v-if="error" class="error" role="alert">{{t[error as keyof typeof t]}}</p><p v-if="loading" role="status">{{t.loading}}</p></section>
+      <template v-if="report">
+        <div class="metrics"><article class="panel"><span>{{t.total}}</span><strong data-testid="total">{{number(report.total)}}</strong></article><article class="panel"><span>{{t.rules}}</span><strong>{{number(distribution.length)}}</strong></article><article class="panel"><span>{{t.records}}</span><strong>{{number(report.findings.length)}}</strong></article></div>
+        <section class="panel"><h2>{{t.breakdown}}</h2><p v-if="!distribution.length">{{t.zero}}</p><div v-for="item in distribution" :key="item.code" class="bar-row"><code dir="ltr">{{item.code}}</code><progress :max="report.total" :value="item.n"></progress><span>{{number(item.n)}}</span></div></section>
+        <section class="panel"><div class="section-head"><h2>{{t.detail}}</h2><select v-model="filter" :aria-label="t.code"><option value="all">{{t.all}}</option><option v-for="item in distribution" :key="item.code" :value="item.code">{{item.code}}</option></select></div><div class="table-wrap"><table><thead><tr><th>{{t.code}}</th><th>{{t.record}}</th><th>{{t.column}}</th><th>{{t.offset}}</th><th>{{t.count}}</th></tr></thead><tbody><tr v-for="(row,i) in visible" :key="i"><td><code dir="ltr">{{row.code}}</code></td><td>{{number(row.record)}}</td><td>{{row.column===undefined?'—':number(row.column)}}</td><td>{{row.offset===undefined?'—':number(row.offset)}}</td><td>{{number(row.count)}}</td></tr></tbody></table></div><div class="pagination"><button :disabled="page===1" @click="page--">{{t.prev}}</button><span>{{number(page)}} / {{number(pages)}}</span><button :disabled="page===pages" @click="page++">{{t.next}}</button></div></section>
+      </template>
+      <section v-else class="panel empty"><div class="empty-icon" aria-hidden="true">◎</div><h2>{{t.empty}}</h2><p>{{t.note}}</p></section>
+    </main>
+    <footer><span>م. امین عسکری | AminAskariX.ir</span><span>PERSIAN ROOTS. DIGITAL FUTURE.</span></footer>
+  </div>
+</template>
