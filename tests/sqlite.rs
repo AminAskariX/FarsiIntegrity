@@ -199,3 +199,55 @@ fn dependency_diagnostics_separate_cycles_and_downstream_blocks() {
     let invalid = Graph { primary_key_columns:vec![1],relations:vec![edge(1,Some(0))] };
     assert!(dependency_diagnostics(&invalid).is_err());
 }
+
+
+#[test]
+fn simulation_uses_isolated_transaction_and_verifies_rollback() {
+    let fixture = Fixture::new();
+    let path = fixture.path();
+    {
+        let conn = Connection::open(&path).unwrap();
+        conn.execute_batch("CREATE TABLE \"private\"\"table\" (\"secret\"\"col\");").unwrap();
+        for v in ["علي ۰۰۱","علی 001","علی 1","safe","safe"] {
+            conn.execute("INSERT INTO \"private\"\"table\" VALUES(?1)",[v]).unwrap();
+        }
+        conn.execute_batch("INSERT INTO \"private\"\"table\" VALUES(NULL),(42),(x'0102');").unwrap();
+    }
+    let before = std::fs::read(&path).unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_farsiintegrity"))
+        .args(["simulate-sqlite","--db"]).arg(&path)
+        .args(["--table","private\"table","--column","secret\"col","--digits","ascii"]).output().unwrap();
+    assert_eq!(out.status.code(),Some(1));
+    let report = String::from_utf8(out.stdout).unwrap();
+    let v: serde_json::Value = serde_json::from_str(report.trim()).unwrap();
+    assert_eq!(v["scanned"],8);
+    assert_eq!(v["text_rows"],5);
+    assert_eq!(v["changed"],1);
+    assert_eq!(v["collision_groups"],1);
+    assert_eq!(v["rollback_verified"],true);
+    assert_eq!(v["staging_only"],true);
+    assert!(!report.contains("secret"));
+    assert!(!report.contains("private"));
+    assert_eq!(std::fs::read(&path).unwrap(),before);
+    for column in ["missing","secret\"col\"; DROP TABLE t;--"] {
+        assert!(farsiintegrity::sqlite::simulate_normalization(&path,"private\"table",column,farsiintegrity::DigitPolicy::Ascii).is_err());
+    }
+}
+
+#[test]
+fn simulation_enforces_byte_budget_and_handles_unchanged_data() {
+    let fixture = Fixture::new();
+    let path = fixture.path();
+    {
+        let mut conn = Connection::open(&path).unwrap();
+        conn.execute_batch("CREATE TABLE t(v TEXT); INSERT INTO t VALUES('safe');").unwrap();
+        let initial = farsiintegrity::sqlite::simulate_normalization(&path,"t","v",farsiintegrity::DigitPolicy::Preserve).unwrap();
+        assert_eq!(initial.changed,0);
+        assert!(initial.rollback_verified);
+        let tx = conn.transaction().unwrap();
+        let value = "x".repeat(256*1024);
+        for _ in 0..23 { tx.execute("INSERT INTO t VALUES(?1)",[&value]).unwrap(); }
+        tx.commit().unwrap();
+    }
+    assert!(farsiintegrity::sqlite::simulate_normalization(&path,"t","v",farsiintegrity::DigitPolicy::Preserve).is_err());
+}

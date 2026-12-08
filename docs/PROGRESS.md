@@ -47,3 +47,6 @@ Base HEAD: 56ce86cbb99b8ce26f6d7d7e34f92adfffb95f10. Concurrent dependency-plan 
 
 ## Dependency diagnostics — 2026-12-08
 Base HEAD: a2055fdc3dd1393b1b5afe07ce8fd9f7b05eeaa7. Added iterative bounded strongly connected group discovery over blocked nodes, direct missing-parent and downstream-block classifications, CLI fields, regression test and bilingual contract. Existing parent-first preview retained. No local execution; CI pending. No migration execution or release. Next: verify current CI, plan/rollback simulation on disposable copies, lockfile and package verification.
+
+## Transaction rehearsal — 2026-12-08
+Base HEAD: 6cf436eb57c373efdb33cc00617874f167dc1b35. Main only, no open PRs or releases. CI 48093078521 passed on all three platforms; three nonexpired development artifacts verified via API. Latest CI 48093198987: Linux/Windows success, macOS cancelled; no fully green latest result. Added explicit single-column staging-only normalization rehearsal with real SQLite transaction, collision count, per-value rollback verification, row/byte bounds, source-byte and privacy regression tests, bilingual guide. New tests not executed locally, CI pending. No source schema/constraint simulation or production migration. Next: verify current CI, lockfile, constrained full-copy simulation and Studio. No stable release.

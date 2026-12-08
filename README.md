@@ -46,3 +46,5 @@ Read-only schema discovery and text audit for trusted offline SQLite backups. [S
 `graph-sqlite --db snapshot.db` reports declared primary/foreign-key structure without names or row values.
 
 `check-fk-sqlite --db snapshot.db` reports aggregate foreign-key violations without row identifiers or values.
+
+`simulate-sqlite --db snapshot.db --table customers --column name --digits preserve` rehearses normalization and verifies rollback on isolated in-memory staging only.

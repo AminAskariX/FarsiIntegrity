@@ -311,3 +311,90 @@ pub fn dependency_diagnostics(graph: &Graph) -> io::Result<DependencyDiagnostics
         .filter(|&i| !missing[i-1] && !in_cycle[i-1]).collect();
     Ok(DependencyDiagnostics { cycles, missing_parent, blocked_dependents })
 }
+
+
+pub const MAX_SIMULATION_BYTES: usize = 16 * 1024 * 1024;
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct Simulation {
+    pub scanned: usize,
+    pub text_rows: usize,
+    pub changed: usize,
+    pub collision_groups: usize,
+    pub rollback_verified: bool,
+}
+
+/// Rehearse a conservative normalization in an isolated in-memory staging table.
+/// This deliberately does not execute source triggers or reproduce source constraints.
+pub fn simulate_normalization(path: &Path, table: &str, column: &str, digits: crate::DigitPolicy) -> io::Result<Simulation> {
+    if [table, column].iter().any(|name| name.is_empty() || name.len() > MAX_NAME_BYTES || name.contains('\0')) {
+        return Err(invalid("invalid simulation identifier"));
+    }
+    let source = open_snapshot(path)?;
+    if !discover_connection(&source)?.iter().any(|t| t.name == table) {
+        return Err(invalid("ordinary table not found"));
+    }
+    let allowed: bool = db(source.query_row(
+        "SELECT EXISTS(SELECT 1 FROM pragma_table_xinfo(?1,'main') WHERE name=?2 COLLATE BINARY AND hidden=0)",
+        [table,column], |r| r.get(0)))?;
+    if !allowed { return Err(invalid("ordinary column not found")); }
+
+    let mut stage = db(Connection::open_in_memory())?;
+    db(stage.pragma_update(None, "temp_store", "MEMORY"))?;
+    db(stage.pragma_update(None, "trusted_schema", false))?;
+    db(stage.execute_batch("CREATE TABLE staging(
+        ordinal INTEGER PRIMARY KEY,
+        original TEXT NOT NULL COLLATE BINARY,
+        proposed TEXT NOT NULL COLLATE BINARY,
+        working TEXT NOT NULL COLLATE BINARY
+    )"))?;
+    let sql = format!("SELECT \"{}\" FROM main.\"{}\" LIMIT {}", column.replace('"',"\"\""), table.replace('"',"\"\""), MAX_ROWS+1);
+    let mut stmt = db(source.prepare(&sql))?;
+    let mut rows = db(stmt.query([]))?;
+    let mut scanned = 0usize;
+    let mut text_rows = 0usize;
+    let mut changed = 0usize;
+    let mut bytes = 0usize;
+    {
+        let load = db(stage.transaction())?;
+        {
+            let mut insert = db(load.prepare("INSERT INTO staging(original,proposed,working) VALUES(?1,?2,?1)"))?;
+            while let Some(row) = db(rows.next())? {
+                scanned += 1;
+                if scanned > MAX_ROWS { return Err(invalid("simulation row limit exceeded")); }
+                if let ValueRef::Text(raw) = db(row.get_ref(0))? {
+                    if raw.len() > MAX_TEXT_BYTES { return Err(invalid("simulation text limit exceeded")); }
+                    let original = std::str::from_utf8(raw).map_err(|_| invalid("invalid SQLite UTF-8"))?;
+                    let proposed = crate::normalize(original, digits);
+                    let charge = original.len().checked_mul(2).and_then(|n| n.checked_add(proposed.len()))
+                        .ok_or_else(|| invalid("simulation byte budget exceeded"))?;
+                    if charge > MAX_SIMULATION_BYTES - bytes { return Err(invalid("simulation byte budget exceeded")); }
+                    bytes += charge;
+                    text_rows += 1;
+                    if original != proposed { changed += 1; }
+                    db(insert.execute(rusqlite::params![original,proposed]))?;
+                }
+            }
+        }
+        db(load.commit())?;
+    }
+    let collision_groups: i64 = db(stage.query_row(
+        "SELECT count(*) FROM (SELECT proposed FROM staging GROUP BY proposed COLLATE BINARY HAVING count(DISTINCT original COLLATE BINARY)>1)",
+        [], |r| r.get(0)))?;
+    {
+        let tx = db(stage.transaction())?;
+        let affected = db(tx.execute("UPDATE staging SET working=proposed WHERE working<>proposed COLLATE BINARY", []))?;
+        let mismatch: i64 = db(tx.query_row("SELECT count(*) FROM staging WHERE working<>proposed COLLATE BINARY", [], |r| r.get(0)))?;
+        if affected != changed || mismatch != 0 { return Err(invalid("simulation update verification failed")); }
+        db(tx.rollback())?;
+    }
+    let (count, mismatch): (i64,i64) = db(stage.query_row(
+        "SELECT count(*), coalesce(sum(CASE WHEN working<>original COLLATE BINARY THEN 1 ELSE 0 END),0) FROM staging",
+        [], |r| Ok((r.get(0)?,r.get(1)?))))?;
+    if usize::try_from(count).ok() != Some(text_rows) || mismatch != 0 {
+        return Err(invalid("simulation rollback verification failed"));
+    }
+    Ok(Simulation { scanned,text_rows,changed,
+        collision_groups:usize::try_from(collision_groups).map_err(|_| invalid("invalid collision count"))?,
+        rollback_verified:true })
+}

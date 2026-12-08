@@ -37,6 +37,17 @@ fn run() -> io::Result<bool> {
     if let [cmd, flag, path, table_flag, table] = args.as_slice() {
         if cmd == "audit-sqlite" && flag == "--db" && table_flag == "--table" { return audit_sqlite(path, table); }
     }
+    if let [cmd, db_flag, path, table_flag, table, column_flag, column, digits_flag, digits] = args.as_slice() {
+        if cmd == "simulate-sqlite" && db_flag == "--db" && table_flag == "--table" && column_flag == "--column" && digits_flag == "--digits" {
+            let policy = match digits.as_str() {
+                "preserve" => farsiintegrity::DigitPolicy::Preserve,
+                "ascii" => farsiintegrity::DigitPolicy::Ascii,
+                "persian" => farsiintegrity::DigitPolicy::Persian,
+                _ => return Err(io::Error::new(io::ErrorKind::InvalidInput,"invalid digit policy")),
+            };
+            return simulate_sqlite(path,table,column,policy);
+        }
+    }
     if args.as_slice() == ["audit-jsonl"] { return audit_jsonl(); }
     if args.as_slice() == ["discover-csv"] { return discover_csv(); }
     if args.as_slice() == ["audit-csv"] { return audit_csv(None); }
@@ -57,7 +68,7 @@ fn run() -> io::Result<bool> {
     let json = match args.as_slice() {
         [cmd] if cmd == "audit" => false,
         [cmd, flag] if cmd == "audit" && flag == "--jsonl" => true,
-        _ => return Err(io::Error::new(io::ErrorKind::InvalidInput, "usage: farsiintegrity audit [--jsonl] | discover-sqlite --db PATH [--names] | check-fk-sqlite --db PATH | plan-sqlite --db PATH | graph-sqlite --db PATH | audit-sqlite --db PATH --table NAME | audit-jsonl | discover-csv | candidates-csv --column N | audit-csv [--schema text,id,decimal?] (stdin)")),
+        _ => return Err(io::Error::new(io::ErrorKind::InvalidInput, "usage: farsiintegrity audit [--jsonl] | discover-sqlite --db PATH [--names] | simulate-sqlite --db PATH --table NAME --column NAME --digits preserve|ascii|persian | check-fk-sqlite --db PATH | plan-sqlite --db PATH | graph-sqlite --db PATH | audit-sqlite --db PATH --table NAME | audit-jsonl | discover-csv | candidates-csv --column N | audit-csv [--schema text,id,decimal?] (stdin)")),
     };
     let stdin = io::stdin();
     let mut reader = stdin.lock();
@@ -92,6 +103,16 @@ fn discover_sqlite(path: &str, names: bool) -> io::Result<bool> {
     }
     out.flush()?;
     Ok(false)
+}
+
+fn simulate_sqlite(path: &str, table: &str, column: &str, digits: farsiintegrity::DigitPolicy) -> io::Result<bool> {
+    let report = farsiintegrity::sqlite::simulate_normalization(std::path::Path::new(path),table,column,digits)?;
+    writeln!(io::stdout().lock(), "{}", serde_json::json!({
+        "schema_version":1,"kind":"normalization_simulation","staging_only":true,
+        "scanned":report.scanned,"text_rows":report.text_rows,"changed":report.changed,
+        "collision_groups":report.collision_groups,"rollback_verified":report.rollback_verified
+    }))?;
+    Ok(report.changed > 0 || report.collision_groups > 0)
 }
 
 fn check_fk_sqlite(path: &str) -> io::Result<bool> {

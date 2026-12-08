@@ -36,3 +36,11 @@ Discovery lists ordinary main-schema tables, column counts, and optionally table
 The dependency plan additionally reports `cycles` (strongly connected groups including self-references), `missing_parent` (direct unresolved dependencies) and `blocked_dependents` (other downstream blocked tables). A table can belong to a cycle and also have a missing parent. These are metadata-only findings; no SQL execution plan is produced.
 
 در خروجی برنامه وابستگی، گروه‌های حلقوی واقعی، جدول‌های دارای والد ناموجود و جدول‌های مسدودشده به‌علت وابستگی غیرمستقیم جداگانه گزارش می‌شوند. ترتیب پیشنهادی فقط بر اساس فراداده است و اجرای مهاجرت نیست.
+
+## Transaction rehearsal / شبیه‌سازی تراکنش
+
+`farsiintegrity simulate-sqlite --db snapshot.db --table customers --column name --digits preserve`
+
+Explicitly select one ordinary table and non-hidden column and digit policy (`preserve`, `ascii`, `persian`). Only TEXT values are loaded into an isolated SQLite in-memory staging table. Original and proposed text remain local; the command executes an actual UPDATE transaction on staging, checks every staged working value against the proposed value, rolls back, then verifies count and bytewise equality against originals. Report contains counts only. Distinct original strings that normalize to the same proposed string are counted as collision groups; existing exact duplicates alone do not count. Limits: 100,000 scanned rows, 256 KiB per text and 16 MiB combined original/proposed/working payload; SQLite/index/journal overhead is additional. Exit 1 indicates changes or collisions; 0 means no change; 2 means invalid input or failed rehearsal. It does NOT replicate source triggers, uniqueness, foreign keys, affinity or schema constraints. Never treat a successful staging rollback as authorization to change production data.
+
+در این فرمان ستون و سیاست ارقام صریحاً تعیین می‌شوند. فقط داده‌های متنی در جدول موقت درون حافظه کپی می‌شوند. تراکنش واقعی تغییر، بررسی نتیجه، Rollback و مقایسه تمام مقادیر با اصل اجرا می‌شود؛ هیچ دستور تغییری روی منبع اجرا نمی‌شود. گزارش صرفاً تعداد تغییر و گروه برخورد نرمال‌سازی را دارد. سقف داده متنی سه نسخه در مجموع ۱۶ MiB و سقف رکورد صد هزار است. این آزمون، ساختار و محدودیت‌های واقعی پایگاه داده مقصد یا تریگرها را شبیه‌سازی نمی‌کند و مجوز مهاجرت عملیاتی نیست.
