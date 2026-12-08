@@ -1,0 +1,54 @@
+name: PostgreSQL integration
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: fixture-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGDATABASE: postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - run: cargo build --locked
+      - name: Create synthetic fixture and read-only role
+        env:
+          PGUSER: postgres
+          PGPASSWORD: fixture-only
+        run: |
+          psql -X -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE SCHEMA fixture;
+          CREATE TABLE fixture.customers(id int, name text);
+          INSERT INTO fixture.customers VALUES(1,'علي-private'),(2,'علی'),(3,NULL);
+          CREATE VIEW fixture.customer_view AS SELECT * FROM fixture.customers;
+          CREATE TABLE fixture.large(name text);
+          INSERT INTO fixture.large SELECT 'safe' FROM generate_series(1,1001);
+          CREATE TABLE fixture.oversize(name text);
+          INSERT INTO fixture.oversize VALUES(repeat('private',1000));
+          CREATE ROLE fi_reader LOGIN PASSWORD 'reader-fixture-only';
+          GRANT USAGE ON SCHEMA fixture TO fi_reader;
+          GRANT SELECT ON ALL TABLES IN SCHEMA fixture TO fi_reader;
+          SQL
+      - name: Real database integration
+        env:
+          PGUSER: fi_reader
+          PGPASSWORD: reader-fixture-only
+          FI_PSQL: /usr/bin/psql
+        run: python scripts/test_postgres_adapter.py

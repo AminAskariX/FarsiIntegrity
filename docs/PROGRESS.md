@@ -86,3 +86,6 @@ Base HEAD: d90755debf46f7872df708fad15816dad8e46180. Main only, no open PRs/rele
 
 ## XLSX report viewer — 2026-12-08
 Base HEAD: ddacd7044200f292e5055fd8d8650cafb9afb1dd. Added validated worksheet and Excel coordinate fields to Studio audit reports, one-sheet format consistency, range and privacy checks, bilingual display, parser and browser regressions. Existing 8 MiB/50,000 report limits unchanged. Direct XLSX source opening inside Studio remains pending. CI not yet verified. No stable release. Next: verify XLSX adapter and UI tests, database adapters, desktop and security/performance gates.
+
+## PostgreSQL adapter — 2026-12-08
+Base HEAD: a011f52c73991618e1ad0ffbcd35ca7314da7ea1. Main only, no open PRs/releases. Studio CI 48108260583 and XLSX Rust CI 48108092246 report success; Windows/macOS XLSX steps confirmed, Ubuntu step metadata inconsistent. Added Python stdlib/psql adapter with read-only repeatable-read session, ordinary text/varchar column selection, explicit limits, source-free coordinates, dedicated PostgreSQL 16 least-privilege fixture integration workflow and bilingual documentation/package inclusion. New CI pending; no local database test claimed. No MySQL, Studio live DB selection, relational migration or stable release. Next: verify dedicated CI, expand connectors and release gates.

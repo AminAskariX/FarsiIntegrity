@@ -10,7 +10,8 @@ DOCS = ("README.md", "LICENSE", "Cargo.lock", "CHANGELOG.md",
         "docs/SCHEMA.md", "docs/DISCOVERY.md", "docs/JSONL.md",
         "docs/CANDIDATES.md", "docs/RELEASE.md", "docs/SQLITE.md",
         "docs/ROADMAP.md", "docs/PROGRESS.md", "docs/assets/hero.svg",
-        "docs/XLSX.md", "scripts/xlsx_adapter.py")
+        "docs/XLSX.md", "scripts/xlsx_adapter.py",
+        "docs/POSTGRES.md", "scripts/postgres_adapter.py")
 
 
 def package(root: Path, platform: str, output: Path, windows: bool):

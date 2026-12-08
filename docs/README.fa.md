@@ -43,3 +43,6 @@ cargo run -- audit < input.txt
 
 ### فایل‌های Excel
 [راهنمای کشف کاربرگ و ممیزی متنی XLSX](XLSX.md).
+
+### PostgreSQL
+[راهنمای اتصال فقط‌خواندنی و ممیزی ستون متنی](POSTGRES.md).

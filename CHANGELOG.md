@@ -56,3 +56,5 @@
 - Add restricted read-only XLSX worksheet discovery and Rust Unicode text audit adapter, privacy/limit tests and packaged documentation.
 
 - Display validated XLSX findings in Studio with actual worksheet and sparse cell coordinates; reject mixed worksheet reports.
+
+- Add bounded PostgreSQL text-column adapter with read-only transaction, restricted identifiers, redacted reports and real database CI fixture.

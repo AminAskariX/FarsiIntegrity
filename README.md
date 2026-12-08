@@ -54,3 +54,6 @@ Local Vue 3 / TypeScript report viewer, bilingual RTL/LTR and dark/light themes.
 
 ### Excel XLSX adapter
 Bounded read-only worksheet discovery and text audit through the Rust CLI. [Excel guide](docs/XLSX.md).
+
+### PostgreSQL adapter
+Read-only table discovery and explicit text-column audit through trusted psql and Rust. [PostgreSQL guide](docs/POSTGRES.md).
