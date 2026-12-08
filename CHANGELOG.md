@@ -24,3 +24,5 @@
 - Added read-only discovery and text audit of standalone SQLite snapshots with private findings and integration tests.
 
 - Fix SQLite column-count decoding (checked i64 to usize conversion); add private declared foreign-key graph, composite/self-reference coverage and docs.
+
+- Add conservative read-only SQLite dependency preview with deterministic ordering and blocked descendants.

@@ -20,3 +20,9 @@ Discovery lists ordinary main-schema tables, column counts, and optionally table
 `farsiintegrity graph-sqlite --db snapshot.db` emits primary-key column counts and declared foreign-key edges (including composite keys and self-references), using the same sorted one-based table ordinals as discovery. Constraint IDs are SQLite's zero-based IDs local to the child table. A null parent means the declared target was not among the ordinary discovered tables. At most 16,384 foreign-key column parts are processed. No names or values are emitted. This command is metadata only; exit 0 indicates successful discovery, not valid foreign-key data. It does not check orphan rows, key uniqueness or migration order.
 
 در فرمان `graph-sqlite` تعداد ستون‌های کلید اصلی و روابط اعلام‌شده با شماره ترتیبی جدول‌ها گزارش می‌شود. کلیدهای مرکب و ارجاع به خود پشتیبانی می‌شوند. والد null یعنی جدول مقصد در فهرست جدول‌های عادی کشف نشده است. نام و مقدار داده منتشر نمی‌شود. سقف ۱۶٬۳۸۴ جزء کلید خارجی است. این مرحله فقط تحلیل فراداده است و صحت رکوردها یا ترتیب مهاجرت را تضمین نمی‌کند.
+
+## Dependency preview / پیش‌نمایش وابستگی
+
+`farsiintegrity plan-sqlite --db snapshot.db` returns deterministic parent-first table ordinals and a blocked list. Missing parents, cycles, self-references and their dependents are conservatively blocked. Exit 1 means blocked tables; 0 means no metadata blockers, not migration readiness. No SQL changes, row validation or transaction execution. Never use this output alone to authorize a migration.
+
+این فرمان ترتیب پیشنهادی جدول‌ها را بر اساس روابط اعلام‌شده نشان می‌دهد. چرخه‌ها، ارجاع به خود، والد ناموجود و وابستگان آن‌ها مسدود می‌شوند. خروج ۱ یعنی وجود مانع ساختاری؛ خروج صفر مجوز مهاجرت نیست. هیچ داده‌ای تغییر نمی‌کند.

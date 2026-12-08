@@ -38,3 +38,6 @@ Base HEAD: 910e0150e896c1688768626dd503a6f2f35e5316. Packaging CI queued: https:
 
 ## SQLite CI repair and graph — 2026-12-08
 Base HEAD: e5de02e6ee013b5d18ed0e0bee318ebf36b7e681. Main only, no open PRs/releases. CI run https://github.com/AminAskariX/FarsiIntegrity/actions/runs/48091850231 failed on Ubuntu with E0277 (`usize: FromSql`); Windows/macOS cancelled. Fixed by decoding i64 then checked conversion. Added declared PK counts and FK graph with bounded parts, ordinal-only output, composite/self-reference/missing-parent tests and source-byte checks. No local Cargo; new CI pending. No row-level FK integrity or migration yet. Next: verify CI, add row-level constraints, dry-run planning and lockfile. No stable release.
+
+## Dependency preview — 2026-12-08
+Base HEAD: da8f4b800864a8a4e6db8c397fb1613a4f445030. Main only, no open PRs or releases. Previous graph CI queued (48092497236); no new passing evidence. Added bounded deterministic parent-first metadata plan, conservative blocking for cycles/self-references/missing parents and descendants, invalid ordinal validation, unit-style and CLI source-byte regression tests, bilingual guide. This is not a migration executor or row-level validation. Tests pending CI. Next: verify CI, row-level FK checks, lockfile and security review. No stable release.

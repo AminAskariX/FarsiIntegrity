@@ -94,3 +94,39 @@ fn graph_preserves_composite_edges_and_redacts_names() {
     assert!(!report.contains("absent_parent"));
     assert_eq!(std::fs::read(&path).unwrap(), before);
 }
+
+
+#[test]
+fn dependency_plan_blocks_cycles_missing_parents_and_dependents() {
+    use farsiintegrity::sqlite::{Graph, Relation, dependency_plan};
+    let edge = |child, parent| Relation { child, parent, constraint: 0, columns: 1 };
+    let graph = Graph {
+        primary_key_columns: vec![1; 8],
+        relations: vec![edge(1, Some(2)), edge(3, Some(4)), edge(4, Some(3)),
+            edge(5, Some(3)), edge(6, None), edge(7, Some(6)), edge(8, Some(8))],
+    };
+    assert_eq!(dependency_plan(&graph).unwrap(), (vec![2,1], vec![3,4,5,6,7,8]));
+    let invalid = Graph { primary_key_columns: vec![1], relations: vec![edge(1, Some(2))] };
+    assert!(dependency_plan(&invalid).is_err());
+}
+
+#[test]
+fn dependency_plan_cli_is_read_only() {
+    let fixture = Fixture::new();
+    let path = fixture.path();
+    {
+        let conn = Connection::open(&path).unwrap();
+        conn.execute_batch("CREATE TABLE a_child(p INTEGER REFERENCES z_parent(id));
+            CREATE TABLE z_parent(id INTEGER PRIMARY KEY);
+            CREATE TABLE m_cycle(id INTEGER PRIMARY KEY,p INTEGER REFERENCES m_cycle(id));").unwrap();
+    }
+    let before = std::fs::read(&path).unwrap();
+    let output = Command::new(env!("CARGO_BIN_EXE_farsiintegrity"))
+        .args(["plan-sqlite","--db"]).arg(&path).output().unwrap();
+    assert_eq!(output.status.code(), Some(1));
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(report["order"], serde_json::json!([3,1]));
+    assert_eq!(report["blocked"], serde_json::json!([2]));
+    assert_eq!(report["metadata_only"], true);
+    assert_eq!(std::fs::read(&path).unwrap(), before);
+}

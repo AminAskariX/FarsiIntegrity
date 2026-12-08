@@ -162,3 +162,37 @@ pub fn graph(path: &Path) -> io::Result<Graph> {
     }
     Ok(Graph { primary_key_columns, relations })
 }
+
+
+/// Conservative metadata-only dependency plan. Tables blocked by missing
+/// parents or cycles (including their dependents) are never scheduled.
+pub fn dependency_plan(graph: &Graph) -> io::Result<(Vec<usize>, Vec<usize>)> {
+    let n = graph.primary_key_columns.len();
+    if n > MAX_TABLES || graph.relations.len() > MAX_RELATION_PARTS {
+        return Err(invalid("dependency graph limit exceeded"));
+    }
+    let mut pending = vec![0usize; n];
+    let mut children = vec![Vec::new(); n];
+    for edge in &graph.relations {
+        let child = edge.child.checked_sub(1).filter(|i| *i < n)
+            .ok_or_else(|| invalid("invalid child ordinal"))?;
+        pending[child] += 1;
+        if let Some(parent) = edge.parent {
+            let parent = parent.checked_sub(1).filter(|i| *i < n)
+                .ok_or_else(|| invalid("invalid parent ordinal"))?;
+            children[parent].push(child);
+        }
+    }
+    let mut ready: std::collections::BTreeSet<usize> =
+        (0..n).filter(|&i| pending[i] == 0).collect();
+    let mut order = Vec::new();
+    while let Some(i) = ready.pop_first() {
+        order.push(i + 1);
+        for &child in &children[i] {
+            pending[child] -= 1;
+            if pending[child] == 0 { ready.insert(child); }
+        }
+    }
+    let blocked = (0..n).filter(|&i| pending[i] != 0).map(|i| i + 1).collect();
+    Ok((order, blocked))
+}

@@ -28,6 +28,7 @@ fn run() -> io::Result<bool> {
     if let [cmd, flag, path] = args.as_slice() {
         if cmd == "discover-sqlite" && flag == "--db" { return discover_sqlite(path, false); }
         if cmd == "graph-sqlite" && flag == "--db" { return graph_sqlite(path); }
+        if cmd == "plan-sqlite" && flag == "--db" { return plan_sqlite(path); }
     }
     if let [cmd, flag, path, names] = args.as_slice() {
         if cmd == "discover-sqlite" && flag == "--db" && names == "--names" { return discover_sqlite(path, true); }
@@ -55,7 +56,7 @@ fn run() -> io::Result<bool> {
     let json = match args.as_slice() {
         [cmd] if cmd == "audit" => false,
         [cmd, flag] if cmd == "audit" && flag == "--jsonl" => true,
-        _ => return Err(io::Error::new(io::ErrorKind::InvalidInput, "usage: farsiintegrity audit [--jsonl] | discover-sqlite --db PATH [--names] | graph-sqlite --db PATH | audit-sqlite --db PATH --table NAME | audit-jsonl | discover-csv | candidates-csv --column N | audit-csv [--schema text,id,decimal?] (stdin)")),
+        _ => return Err(io::Error::new(io::ErrorKind::InvalidInput, "usage: farsiintegrity audit [--jsonl] | discover-sqlite --db PATH [--names] | plan-sqlite --db PATH | graph-sqlite --db PATH | audit-sqlite --db PATH --table NAME | audit-jsonl | discover-csv | candidates-csv --column N | audit-csv [--schema text,id,decimal?] (stdin)")),
     };
     let stdin = io::stdin();
     let mut reader = stdin.lock();
@@ -90,6 +91,16 @@ fn discover_sqlite(path: &str, names: bool) -> io::Result<bool> {
     }
     out.flush()?;
     Ok(false)
+}
+
+fn plan_sqlite(path: &str) -> io::Result<bool> {
+    let graph = farsiintegrity::sqlite::graph(std::path::Path::new(path))?;
+    let (order, blocked) = farsiintegrity::sqlite::dependency_plan(&graph)?;
+    writeln!(io::stdout().lock(), "{}", serde_json::json!({
+        "schema_version":1,"kind":"dependency_plan","order":order,"blocked":blocked,
+        "metadata_only":true
+    }))?;
+    Ok(!blocked.is_empty())
 }
 
 fn graph_sqlite(path: &str) -> io::Result<bool> {
