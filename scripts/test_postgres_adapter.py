@@ -7,7 +7,7 @@ import unittest
 import tempfile
 from db_audit import client
 from unittest.mock import patch
-from postgres_adapter import audit, discover, identifier, InvalidSource, query
+from postgres_adapter import columns, audit, discover, identifier, InvalidSource, query
 
 ROOT=Path(__file__).resolve().parents[1]
 PSQL=Path(os.environ["FI_PSQL"])
@@ -45,6 +45,15 @@ class PostgreSQLTests(unittest.TestCase):
             alias.symlink_to(original)
             self.assertEqual(client(alias),str(alias))
             self.assertTrue(Path(client(alias)).is_file())
+
+    def test_column_discovery(self):
+        result=columns(PSQL,"fixture","customers")
+        self.assertEqual(result,[{"schema_version":1,"column":1,"auditable":False},
+                                 {"schema_version":1,"column":2,"auditable":True}])
+        self.assertEqual(columns(PSQL,"fixture","customers",True)[1]["name"],"name")
+        self.assertEqual(columns(PSQL,"fixture","customer_view"),[])
+        with self.assertRaises(InvalidSource):
+            columns(PSQL,"fixture","bad;table")
 
     def test_reject_unsupported_sources_and_limits(self):
         for table,column in [("customer_view","name"),("customers","id"),("large","name"),("oversize","name"),("customers; DROP TABLE x","name")]:

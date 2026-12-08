@@ -64,3 +64,5 @@
 - Preserve executable aliases for PostgreSQL client dispatch; exercise MySQL 8.4 client directly in its fixture container without installing conflicting host server packages.
 
 - Preserve Unicode line separators in SQL JSONL framing and add independent real-Rust SQL audit contract regressions.
+
+- Add opt-in named, read-only SQL column discovery for PostgreSQL and MySQL.

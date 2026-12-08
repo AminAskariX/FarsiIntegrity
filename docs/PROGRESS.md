@@ -101,3 +101,6 @@ Base HEAD: 117f8f59c42be9a535e071bd08eef0a64095808d. PostgreSQL CI 48109379940 d
 
 ## SQL report contract regression — 2026-12-08
 Base HEAD: 8b34a0f8b9ce09cf3c9b297c5201e3977f56a913. PostgreSQL/MySQL repair CI 48110691536/48110691654 in progress. Added strict LF byte framing for client JSONL (preserves U+2028/U+2029), exact integer version/index and code validation, independent cross-platform tests exercising real Rust multi-batch audit, null ordinal mapping, limits and malformed engine diagnostics, and simulated client framing checks. Added tests to Rust matrix after debug build. New CI pending; no full database integration success claimed. No stable release.
+
+## SQL column discovery — 2026-12-08
+Base HEAD: d8c907e393345c61e81a4f5f56c65154e619217b. Main only, no open PRs/releases. PostgreSQL 48110826824, MySQL 48110826850 and Studio 48110826869 succeeded. Rust 48110826723 Linux/Windows succeeded, macOS cancelled; overall failure. Added metadata-only column discovery with opt-in names, type eligibility, strict ordinal validation and real database fixture regressions. New CI pending; no new test success claimed. MySQL concurrent DDL remains unsupported; no Studio live DB selection. Next: verify all CI, source UI and release/security gates.

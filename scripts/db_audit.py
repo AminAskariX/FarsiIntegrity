@@ -67,3 +67,18 @@ def audit_rows(rows, binary):
         size+=len(line)
     flush()
     return findings
+
+def column_report(rows,limit,names=False):
+    """Metadata only; identifiers are opt-in, never cell values."""
+    require(len(rows)<=limit)
+    result=[]
+    previous=0
+    for row in rows:
+        require(isinstance(row,dict) and set(row)=={"name","ordinal","auditable"})
+        name,ordinal,flag=row["name"],row["ordinal"],row["auditable"]
+        require(isinstance(name,str) and type(ordinal) is int and previous<ordinal<=limit)
+        require(type(flag) in (bool,int) and flag in (0,1))
+        previous=ordinal
+        result.append({"schema_version":1,"column":ordinal,"auditable":bool(flag),
+                       **({"name":name} if names else {})})
+    return result

@@ -7,7 +7,7 @@ import re
 import subprocess
 import sys
 
-from db_audit import MAX_ROWS, MAX_TEXT, InvalidSource, require, client, audit_rows
+from db_audit import MAX_ROWS, MAX_TEXT, InvalidSource, require, client, audit_rows, column_report
 
 MAX_TABLES = 1024
 
@@ -48,6 +48,21 @@ GROUP BY c.relname ORDER BY c.relname COLLATE "C" LIMIT {MAX_TABLES+1};""")
                        **({"name":r["name"]} if names else {})})
     return result
 
+def columns(psql,schema,table,names=False):
+    identifier(schema)
+    identifier(table)
+    require(schema.lower() not in ("pg_catalog","information_schema") and not schema.lower().startswith("pg_"))
+    rows=query(psql, f"""
+SELECT json_build_object('name',a.attname,'ordinal',a.attnum,
+ 'auditable',a.atttypid IN ('pg_catalog.text'::regtype,'pg_catalog.varchar'::regtype))
+FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+JOIN pg_attribute a ON a.attrelid=c.oid
+WHERE n.nspname='{schema}' AND c.relname='{table}' AND c.relkind='r'
+AND c.relpersistence<>'t' AND a.attnum>0 AND NOT a.attisdropped
+AND has_column_privilege(c.oid,a.attnum,'SELECT')
+ORDER BY a.attnum LIMIT 1601;""")
+    return column_report(rows,1600,names)
+
 def audit(psql,binary,schema,table,column):
     s,t,c=map(identifier,(schema,table,column))
     require(schema.lower() not in ("pg_catalog","information_schema") and not schema.lower().startswith("pg_"))
@@ -81,13 +96,19 @@ def main():
     sub=parser.add_subparsers(dest="command",required=True)
     d=sub.add_parser("discover")
     d.add_argument("--names",action="store_true")
+    c=sub.add_parser("columns")
+    c.add_argument("--table",required=True)
+    c.add_argument("--names",action="store_true")
     a=sub.add_parser("audit")
     a.add_argument("--table",required=True)
     a.add_argument("--column",required=True)
     a.add_argument("--binary",type=Path,required=True)
     args=parser.parse_args()
     try:
-        result=discover(args.psql,args.schema,args.names) if args.command=="discover" else audit(args.psql,args.binary,args.schema,args.table,args.column)
+        if args.command!="columns":
+            result=discover(args.psql,args.schema,args.names) if args.command=="discover" else audit(args.psql,args.binary,args.schema,args.table,args.column)
+        if args.command=="columns":
+            result=columns(args.psql,args.schema,args.table,args.names)
         for row in result:
             print(json.dumps(row,ensure_ascii=True,separators=(",",":")))
         return int(args.command=="audit" and bool(result))

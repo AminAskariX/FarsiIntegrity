@@ -5,7 +5,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
-from db_audit import MAX_ROWS, MAX_TEXT, InvalidSource, require, client, audit_rows
+from db_audit import MAX_ROWS, MAX_TEXT, InvalidSource, require, client, audit_rows, column_report
 
 MAX_TABLES=1024
 SYSTEM_SCHEMAS={"mysql","sys","performance_schema","information_schema"}
@@ -52,6 +52,21 @@ GROUP BY t.TABLE_NAME ORDER BY BINARY t.TABLE_NAME LIMIT {MAX_TABLES+1};""")
                        **({"name":r["name"]} if names else {})})
     return result
 
+def columns(mysql,defaults,schema,table,names=False):
+    schema_identifier(schema)
+    identifier(table)
+    rows=query(mysql,defaults,f"""
+SELECT JSON_OBJECT('name',c.COLUMN_NAME,'ordinal',c.ORDINAL_POSITION,
+ 'auditable',IF(c.DATA_TYPE IN ('varchar','tinytext','text','mediumtext','longtext')
+ AND c.CHARACTER_SET_NAME='utf8mb4' AND c.EXTRA NOT LIKE '%GENERATED%',1,0))
+FROM information_schema.TABLES t JOIN information_schema.COLUMNS c
+ON BINARY c.TABLE_SCHEMA=BINARY t.TABLE_SCHEMA AND BINARY c.TABLE_NAME=BINARY t.TABLE_NAME
+WHERE BINARY t.TABLE_SCHEMA=BINARY '{schema}' AND BINARY t.TABLE_NAME=BINARY '{table}'
+AND t.TABLE_TYPE='BASE TABLE' AND t.ENGINE='InnoDB'
+AND FIND_IN_SET('select',c.PRIVILEGES)>0
+ORDER BY c.ORDINAL_POSITION LIMIT 1018;""")
+    return column_report(rows,1017,names)
+
 def audit(mysql,defaults,binary,schema,table,column):
     s=schema_identifier(schema)
     t,c=map(identifier,(table,column))
@@ -80,13 +95,19 @@ def main():
     sub=parser.add_subparsers(dest="command",required=True)
     d=sub.add_parser("discover")
     d.add_argument("--names",action="store_true")
+    c=sub.add_parser("columns")
+    c.add_argument("--table",required=True)
+    c.add_argument("--names",action="store_true")
     a=sub.add_parser("audit")
     a.add_argument("--table",required=True)
     a.add_argument("--column",required=True)
     a.add_argument("--binary",type=Path,required=True)
     args=parser.parse_args()
     try:
-        result=discover(args.mysql,args.defaults,args.schema,args.names) if args.command=="discover" else audit(args.mysql,args.defaults,args.binary,args.schema,args.table,args.column)
+        if args.command!="columns":
+            result=discover(args.mysql,args.defaults,args.schema,args.names) if args.command=="discover" else audit(args.mysql,args.defaults,args.binary,args.schema,args.table,args.column)
+        if args.command=="columns":
+            result=columns(args.mysql,args.defaults,args.schema,args.table,args.names)
         for row in result:
             print(json.dumps(row,ensure_ascii=True,separators=(",",":")))
         return int(args.command=="audit" and bool(result))

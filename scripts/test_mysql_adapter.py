@@ -5,7 +5,7 @@ import subprocess
 import sys
 import unittest
 from unittest.mock import patch
-from mysql_adapter import audit,discover,identifier,InvalidSource,query
+from mysql_adapter import columns, audit,discover,identifier,InvalidSource,query
 
 ROOT=Path(__file__).resolve().parents[1]
 MYSQL=Path(os.environ["FI_MYSQL"])
@@ -36,6 +36,15 @@ class MySQLTests(unittest.TestCase):
             self.assertEqual(result[0]["code"],"unicode.arabic-letter")
             self.assertNotIn("private",json.dumps(result))
             self.assertEqual(query(MYSQL,DEFAULTS,"SELECT JSON_OBJECT('n',COUNT(*)) FROM fixture.customers WHERE BINARY name=BINARY 'علي-private';"),[{"n":1}])
+    def test_column_discovery(self):
+        result=columns(MYSQL,DEFAULTS,"fixture","customers")
+        self.assertEqual(result,[{"schema_version":1,"column":1,"auditable":False},
+                                 {"schema_version":1,"column":2,"auditable":True}])
+        self.assertEqual(columns(MYSQL,DEFAULTS,"fixture","customers",True)[1]["name"],"name")
+        self.assertEqual(columns(MYSQL,DEFAULTS,"fixture","customer_view"),[])
+        with self.assertRaises(InvalidSource):
+            columns(MYSQL,DEFAULTS,"fixture","bad;table")
+
     def test_reject_unsupported_sources_and_limits(self):
         for table,column in [("customer_view","name"),("customers","id"),("large","name"),("oversize","name"),("customers; DROP TABLE x","name")]:
             with self.assertRaises(InvalidSource):
