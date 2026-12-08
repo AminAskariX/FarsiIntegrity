@@ -74,3 +74,5 @@
 - Add end-to-end SQL profile regression tests to both real database fixture workflows.
 
 - Reject unknown SQL engines and invalid identifiers at the direct profile dispatcher boundary.
+
+- Bound SQL client and Rust audit stdout during capture, enforce deadlines and include process-limit regression tests in CI.

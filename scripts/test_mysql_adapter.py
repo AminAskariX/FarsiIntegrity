@@ -4,7 +4,6 @@ from pathlib import Path
 import subprocess
 import sys
 import unittest
-from unittest.mock import patch
 from mysql_adapter import columns, audit,discover,identifier,InvalidSource,query
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -12,30 +11,17 @@ MYSQL=Path(os.environ["FI_MYSQL"])
 DEFAULTS=Path(os.environ["FI_MYSQL_DEFAULTS"])
 BINARY=ROOT/"target"/"debug"/"farsiintegrity"
 
-# Only fixture integration tests may show database client stderr.
-# Production adapters continue to discard raw client errors.
-def fixture_diagnostics(run):
-    def invoke(*args, **kwargs):
-        if os.environ.get("FI_SYNTHETIC_FIXTURE")=="1" and kwargs.get("stderr")==subprocess.DEVNULL:
-            kwargs["stderr"]=subprocess.PIPE
-        result=run(*args, **kwargs)
-        if os.environ.get("FI_SYNTHETIC_FIXTURE")=="1" and result.returncode != 0 and isinstance(result.stderr,bytes) and result.stderr:
-            print("Synthetic fixture diagnostic:",result.stderr.decode("utf-8",errors="replace")[:2000],file=sys.stderr)
-        return result
-    return invoke
-
 class MySQLTests(unittest.TestCase):
     def test_discovery_audit_privacy(self):
-        with patch("subprocess.run", side_effect=fixture_diagnostics(subprocess.run)):
-            tables=discover(MYSQL,DEFAULTS,"fixture")
-            self.assertEqual(len(tables),3)
-            self.assertNotIn("customers",json.dumps(tables))
-            self.assertEqual(discover(MYSQL,DEFAULTS,"fixture",True)[0]["name"],"customers")
-            result=audit(MYSQL,DEFAULTS,BINARY,"fixture","customers","name")
-            self.assertEqual(len(result),1)
-            self.assertEqual(result[0]["code"],"unicode.arabic-letter")
-            self.assertNotIn("private",json.dumps(result))
-            self.assertEqual(query(MYSQL,DEFAULTS,"SELECT JSON_OBJECT('n',COUNT(*)) FROM fixture.customers WHERE BINARY name=BINARY 'علي-private';"),[{"n":1}])
+        tables=discover(MYSQL,DEFAULTS,"fixture")
+        self.assertEqual(len(tables),3)
+        self.assertNotIn("customers",json.dumps(tables))
+        self.assertEqual(discover(MYSQL,DEFAULTS,"fixture",True)[0]["name"],"customers")
+        result=audit(MYSQL,DEFAULTS,BINARY,"fixture","customers","name")
+        self.assertEqual(len(result),1)
+        self.assertEqual(result[0]["code"],"unicode.arabic-letter")
+        self.assertNotIn("private",json.dumps(result))
+        self.assertEqual(query(MYSQL,DEFAULTS,"SELECT JSON_OBJECT('n',COUNT(*)) FROM fixture.customers WHERE BINARY name=BINARY 'علي-private';"),[{"n":1}])
     def test_column_discovery(self):
         result=columns(MYSQL,DEFAULTS,"fixture","customers")
         self.assertEqual(result,[{"schema_version":1,"column":1,"auditable":False},

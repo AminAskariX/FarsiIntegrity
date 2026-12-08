@@ -5,7 +5,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
-from db_audit import MAX_ROWS, MAX_TEXT, InvalidSource, require, client, audit_rows, column_report
+from db_audit import MAX_ROWS, MAX_TEXT, InvalidSource, require, client, audit_rows, column_report, bounded
 
 MAX_TABLES=1024
 SYSTEM_SCHEMAS={"mysql","sys","performance_schema","information_schema"}
@@ -30,8 +30,7 @@ def query(mysql, defaults, sql):
           "SET SESSION lock_wait_timeout=3;\n"
           "SET SESSION TRANSACTION ISOLATION LEVEL REPEATABLE READ;\n"
           "START TRANSACTION READ ONLY;\n"+sql+"\nROLLBACK;\n").encode("utf-8")
-    proc=subprocess.run(args,input=body,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,
-                        timeout=20,check=False,shell=False)
+    proc=bounded(args,input=body,max_output=32*1024*1024,timeout=20)
     require(proc.returncode==0 and len(proc.stdout)<=32*1024*1024)
     return [json.loads(line.decode("utf-8",errors="strict")) for line in proc.stdout.split(b"\n") if line]
 

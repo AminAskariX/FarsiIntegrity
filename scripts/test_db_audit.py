@@ -36,14 +36,14 @@ class ContractTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             defaults=Path(tmp)/"client.cnf"
             defaults.write_text("[client]\n",encoding="utf-8")
-            with patch("subprocess.run",return_value=subprocess.CompletedProcess([],0,stdout=output)):
+            with patch("db_audit.run_bounded",return_value=subprocess.CompletedProcess([],0,stdout=output)):
                 self.assertEqual(pg_query(BINARY,"SELECT 1;"),[record])
                 self.assertEqual(mysql_query(BINARY,defaults,"SELECT 1;"),[record])
     def test_reject_invalid_engine_coordinates(self):
         row={"schema_version":1,"record":2,"string_index":1,"kind":"value","byte_offset":0,"code":"unicode.arabic-letter"}
         for bad in [row,{**row,"record":1,"byte_offset":100},{**row,"record":1,"schema_version":True},{**row,"record":1,"code":[] }]:
             output=(json.dumps(bad)+"\n").encode()
-            with patch("subprocess.run",return_value=subprocess.CompletedProcess([],1,stdout=output)):
+            with patch("db_audit.run_bounded",return_value=subprocess.CompletedProcess([],1,stdout=output)):
                 with self.assertRaises(InvalidSource):
                     audit_rows([{"kind":"text","value":"ك"}],BINARY)
 

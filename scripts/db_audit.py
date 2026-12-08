@@ -1,7 +1,7 @@
 """Private, bounded Rust text audit shared by SQL adapters."""
 import json
 from pathlib import Path
-import subprocess
+from bounded_process import run_bounded, ProcessLimitError
 
 MAX_ROWS = 1000
 MAX_TEXT = 4096
@@ -14,6 +14,12 @@ class InvalidSource(Exception):
 def require(condition):
     if not condition:
         raise InvalidSource("invalid or unsupported source or limit exceeded")
+
+def bounded(*args, **kwargs):
+    try:
+        return run_bounded(*args, **kwargs)
+    except ProcessLimitError:
+        raise InvalidSource("process limit or engine failure") from None
 
 def client(path):
     # Preserve the executable basename: Debian pg_wrapper dispatches on argv[0].
@@ -32,8 +38,8 @@ def audit_rows(rows, binary):
     def flush():
         if not batch:
             return
-        proc=subprocess.run([client(binary),"audit-jsonl"],input=b"".join(batch),
-                            stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=15,check=False,shell=False)
+        proc=bounded([client(binary),"audit-jsonl"],input=b"".join(batch),
+                     max_output=16*1024*1024,timeout=15)
         require(proc.returncode in (0,1) and len(proc.stdout)<=16*1024*1024)
         lines=proc.stdout.splitlines()
         require((proc.returncode==0)==(not lines))

@@ -11,7 +11,7 @@ DOCS = ("README.md", "LICENSE", "Cargo.lock", "CHANGELOG.md",
         "docs/CANDIDATES.md", "docs/RELEASE.md", "docs/SQLITE.md",
         "docs/ROADMAP.md", "docs/PROGRESS.md", "docs/assets/hero.svg",
         "docs/XLSX.md", "scripts/xlsx_adapter.py",
-        "docs/POSTGRES.md", "scripts/postgres_adapter.py", "scripts/db_audit.py",
+        "docs/POSTGRES.md", "scripts/postgres_adapter.py", "scripts/db_audit.py", "scripts/bounded_process.py",
         "docs/MYSQL.md", "scripts/mysql_adapter.py", "docs/SQL-COLUMNS.md",
         "docs/SOURCE-PROFILES.md", "scripts/source_profile.py")
 

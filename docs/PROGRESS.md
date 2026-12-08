@@ -116,3 +116,6 @@ Base HEAD: cf95878cdf3bed077f76959586a3695cb3b97be0. Main only, no open PRs or r
 
 ## SQL dispatcher boundary hardening — 2026-12-08
 Base HEAD: 24b8330f04fd0a33f16f5b9deade5429e61a209f. Main only, no open PRs/releases. PostgreSQL 48154146160, MySQL 48154146037 and Studio 48154145977 succeeded; Rust 48154146129 Linux/Windows succeeded, macOS cancelled. Added explicit engine allowlist and identifier validation at direct dispatcher boundary, with negative tests verifying no client call. New CI pending; no local test execution claimed. Studio live connection and full release gates remain outstanding.
+
+## Streaming SQL process limits — 2026-12-09
+Base HEAD: 8b9c14b3899b1790aaf0206277c8ebb885876be9. Main only, no open PRs/releases. PostgreSQL 48165907805, MySQL 48165907485 and Studio 48165907577 succeeded; Rust 48165907593 failed overall. Integrated bounded pipe capture into both SQL clients and Rust audit subprocess, with deadline and direct-child termination, redacted errors, package inclusion and cross-platform regression tests. Updated mocks and removed obsolete fixture subprocess diagnostic wrappers. Trusted executables only; descendant process containment is not provided. New CI pending; no new tests claimed passed. Next: verify CI, macOS runner and Studio integration.

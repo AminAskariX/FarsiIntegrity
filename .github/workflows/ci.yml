@@ -20,6 +20,7 @@ jobs:
       - run: python scripts/test_package.py
       - run: cargo build --locked
       - run: python scripts/test_xlsx_adapter.py
+      - run: python scripts/test_bounded_process.py
       - run: python scripts/test_db_audit.py
       - run: python scripts/test_source_profile.py
       - name: Build tested host binary

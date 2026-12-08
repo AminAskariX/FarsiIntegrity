@@ -7,7 +7,7 @@ import re
 import subprocess
 import sys
 
-from db_audit import MAX_ROWS, MAX_TEXT, InvalidSource, require, client, audit_rows, column_report
+from db_audit import MAX_ROWS, MAX_TEXT, InvalidSource, require, client, audit_rows, column_report, bounded
 
 MAX_TABLES = 1024
 
@@ -21,11 +21,10 @@ def query(psql, sql):
     # Do not let inherited options override read-only/session limits.
     env.update(PGCLIENTENCODING="UTF8", PGCONNECT_TIMEOUT="5",
                PGOPTIONS="-c default_transaction_read_only=on -c statement_timeout=10000 -c lock_timeout=3000 -c search_path=pg_catalog")
-    proc = subprocess.run([client(psql), "-X", "-w", "-qAt", "-v", "ON_ERROR_STOP=1"],
+    proc = bounded([client(psql), "-X", "-w", "-qAt", "-v", "ON_ERROR_STOP=1"],
                           input=("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY;\n"
                                  "SET LOCAL row_security=on;\n"+sql+"\nROLLBACK;\n").encode("utf-8"),
-                          env=env, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-                          timeout=20, check=False, shell=False)
+                          env=env, max_output=32*1024*1024, timeout=20)
     require(proc.returncode==0 and len(proc.stdout)<=32*1024*1024)
     return [json.loads(line.decode("utf-8",errors="strict")) for line in proc.stdout.split(b"\n") if line]
 
