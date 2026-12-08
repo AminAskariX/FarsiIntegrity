@@ -57,3 +57,6 @@ Bounded read-only worksheet discovery and text audit through the Rust CLI. [Exce
 
 ### PostgreSQL adapter
 Read-only table discovery and explicit text-column audit through trusted psql and Rust. [PostgreSQL guide](docs/POSTGRES.md).
+
+### MySQL adapter
+Read-only InnoDB discovery and explicit utf8mb4 text-column audit. [MySQL guide](docs/MYSQL.md).

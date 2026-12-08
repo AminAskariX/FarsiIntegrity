@@ -1,0 +1,50 @@
+name: MySQL integration
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  mysql:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: fixture-only
+          MYSQL_ROOT_HOST: '%'
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "mysqladmin ping --silent"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get update && sudo apt-get install -y mysql-client
+      - run: cargo build --locked
+      - name: Synthetic database fixture
+        env:
+          MYSQL_PWD: fixture-only
+        run: |
+          mysql --protocol=TCP -h 127.0.0.1 -u root --default-character-set=utf8mb4 <<'SQL'
+          CREATE DATABASE fixture CHARACTER SET utf8mb4;
+          CREATE TABLE fixture.customers(id int, name text) ENGINE=InnoDB;
+          INSERT INTO fixture.customers VALUES(1,'علي-private'),(2,'علی'),(3,NULL);
+          CREATE VIEW fixture.customer_view AS SELECT * FROM fixture.customers;
+          CREATE TABLE fixture.large(name text) ENGINE=InnoDB;
+          INSERT INTO fixture.large WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<1001) SELECT 'safe' FROM n;
+          CREATE TABLE fixture.oversize(name text) ENGINE=InnoDB;
+          INSERT INTO fixture.oversize VALUES(REPEAT('private',1000));
+          CREATE USER 'fi_reader'@'%' IDENTIFIED BY 'reader-fixture-only';
+          GRANT SELECT ON fixture.* TO 'fi_reader'@'%';
+          SQL
+      - name: Real database integration
+        run: |
+          umask 077
+          cfg="$(mktemp)"
+          trap 'rm -f "$cfg"' EXIT
+          printf '[client]\nhost=127.0.0.1\nport=3306\nuser=fi_reader\npassword=reader-fixture-only\nprotocol=TCP\n' > "$cfg"
+          FI_MYSQL=/usr/bin/mysql FI_MYSQL_DEFAULTS="$cfg" python scripts/test_mysql_adapter.py

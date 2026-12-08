@@ -46,3 +46,6 @@ cargo run -- audit < input.txt
 
 ### PostgreSQL
 [راهنمای اتصال فقط‌خواندنی و ممیزی ستون متنی](POSTGRES.md).
+
+### MySQL
+[راهنمای اتصال فقط‌خواندنی و ممیزی متنی](MYSQL.md).

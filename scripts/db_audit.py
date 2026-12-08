@@ -1,0 +1,65 @@
+"""Private, bounded Rust text audit shared by SQL adapters."""
+import json
+from pathlib import Path
+import subprocess
+
+MAX_ROWS = 1000
+MAX_TEXT = 4096
+MAX_FINDINGS = 50_000
+CODES = {"unicode.arabic-letter", "unicode.arabic-digit", "unicode.bidi-control", "unicode.invisible"}
+
+class InvalidSource(Exception):
+    pass
+
+def require(condition):
+    if not condition:
+        raise InvalidSource("invalid or unsupported source or limit exceeded")
+
+def client(path):
+    path = Path(path).resolve(strict=True)
+    require(path.is_file())
+    return str(path)
+
+def audit_rows(rows, binary):
+    require(len(rows)<=MAX_ROWS)
+    findings=[]
+    batch=[]
+    size=0
+    positions=[]
+    lengths=[]
+    def flush():
+        if not batch:
+            return
+        proc=subprocess.run([client(binary),"audit-jsonl"],input=b"".join(batch),
+                            stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=15,check=False,shell=False)
+        require(proc.returncode in (0,1) and len(proc.stdout)<=16*1024*1024)
+        lines=proc.stdout.splitlines()
+        require((proc.returncode==0)==(not lines))
+        for line in lines:
+            r=json.loads(line)
+            require(isinstance(r,dict) and set(r)=={"schema_version","record","string_index","kind","byte_offset","code"})
+            require(r["schema_version"]==1 and r["string_index"]==1 and r["kind"]=="value" and r["code"] in CODES)
+            idx,offset=r["record"],r["byte_offset"]
+            require(type(idx) is int and 1<=idx<=len(positions) and type(offset) is int and 0<=offset<lengths[idx-1])
+            require(len(findings)<MAX_FINDINGS)
+            findings.append({"schema_version":1,"record":positions[idx-1],"column":1,"byte_offset":offset,"code":r["code"]})
+        batch.clear()
+        positions.clear()
+        lengths.clear()
+    for i,r in enumerate(rows,1):
+        require(isinstance(r,dict))
+        if r=={"kind":"null"}:
+            continue
+        require(set(r)=={"kind","value"} and r["kind"]=="text" and isinstance(r["value"],str))
+        length=len(r["value"].encode("utf-8"))
+        require(length<=MAX_TEXT)
+        line=(json.dumps(r["value"],ensure_ascii=False)+"\n").encode("utf-8")
+        if size+len(line)>65536:
+            flush()
+            size=0
+        batch.append(line)
+        positions.append(i)
+        lengths.append(length)
+        size+=len(line)
+    flush()
+    return findings

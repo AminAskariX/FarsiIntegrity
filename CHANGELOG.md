@@ -58,3 +58,5 @@
 - Display validated XLSX findings in Studio with actual worksheet and sparse cell coordinates; reject mixed worksheet reports.
 
 - Add bounded PostgreSQL text-column adapter with read-only transaction, restricted identifiers, redacted reports and real database CI fixture.
+
+- Add restricted MySQL 8.4 InnoDB adapter and database fixture CI; share bounded Rust text-report conversion across SQL adapters.
