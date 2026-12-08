@@ -27,7 +27,7 @@ def query(psql, sql):
                           env=env, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                           timeout=20, check=False, shell=False)
     require(proc.returncode==0 and len(proc.stdout)<=32*1024*1024)
-    return [json.loads(line) for line in proc.stdout.decode("utf-8", errors="strict").splitlines() if line]
+    return [json.loads(line.decode("utf-8",errors="strict")) for line in proc.stdout.split(b"\n") if line]
 
 def discover(psql, schema, names=False):
     identifier(schema)

@@ -40,7 +40,9 @@ def audit_rows(rows, binary):
         for line in lines:
             r=json.loads(line)
             require(isinstance(r,dict) and set(r)=={"schema_version","record","string_index","kind","byte_offset","code"})
-            require(r["schema_version"]==1 and r["string_index"]==1 and r["kind"]=="value" and r["code"] in CODES)
+            require(type(r["schema_version"]) is int and r["schema_version"]==1 and
+                    type(r["string_index"]) is int and r["string_index"]==1 and
+                    r["kind"]=="value" and isinstance(r["code"],str) and r["code"] in CODES)
             idx,offset=r["record"],r["byte_offset"]
             require(type(idx) is int and 1<=idx<=len(positions) and type(offset) is int and 0<=offset<lengths[idx-1])
             require(len(findings)<MAX_FINDINGS)

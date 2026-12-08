@@ -20,6 +20,7 @@ jobs:
       - run: python scripts/test_package.py
       - run: cargo build --locked
       - run: python scripts/test_xlsx_adapter.py
+      - run: python scripts/test_db_audit.py
       - name: Build tested host binary
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: cargo build --release --locked

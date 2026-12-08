@@ -33,7 +33,7 @@ def query(mysql, defaults, sql):
     proc=subprocess.run(args,input=body,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,
                         timeout=20,check=False,shell=False)
     require(proc.returncode==0 and len(proc.stdout)<=32*1024*1024)
-    return [json.loads(line) for line in proc.stdout.decode("utf-8",errors="strict").splitlines() if line]
+    return [json.loads(line.decode("utf-8",errors="strict")) for line in proc.stdout.split(b"\n") if line]
 
 def discover(mysql,defaults,schema,names=False):
     schema_identifier(schema)
