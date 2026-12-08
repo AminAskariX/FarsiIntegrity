@@ -7,6 +7,7 @@ import LocalAudit from './LocalAudit.vue'
 import { parseCandidates, type Candidates } from './candidates.ts'
 const candidates = ref<Candidates|null>(null)
 const candidateDigest = ref('')
+const csvSpec = ref('')
 const lang = ref<'fa'|'en'>('fa')
 const theme = ref<'light'|'dark'>('dark')
 const exit = ref<number>(-1)
@@ -33,7 +34,7 @@ const distribution = computed(()=>CODES.flatMap(code=>{const n=report.value?.cou
 watch([lang,theme],()=>{document.documentElement.lang=lang.value;document.documentElement.dir=lang.value==='fa'?'rtl':'ltr';document.documentElement.dataset.theme=theme.value},{immediate:true})
 watch(filter,()=>page.value=1)
 watch([exit,mode],()=>clear())
-function clear(){generation++;loading.value=false;report.value=null;plan.value=null;simulation.value=null;candidates.value=null;candidateDigest.value='';error.value='';filter.value='all';page.value=1;if(fileInput.value)fileInput.value.value=''}
+function clear(){generation++;loading.value=false;report.value=null;plan.value=null;simulation.value=null;candidates.value=null;candidateDigest.value='';csvSpec.value='';error.value='';filter.value='all';page.value=1;if(fileInput.value)fileInput.value.value=''}
 async function load(event:Event){
   const input=event.target as HTMLInputElement
   const file=input.files?.[0]
@@ -93,8 +94,8 @@ async function load(event:Event){
       </template>
       <CandidateReview v-else-if="candidates" :key="generation" :report="candidates" :digest="candidateDigest" :lang="lang"/>
       <section v-else class="panel empty"><div class="empty-icon" aria-hidden="true">◎</div><h2>{{t.empty}}</h2><p>{{t.note}}</p></section>
-      <RuleBuilder :key="generation" :lang="lang"/>
-      <LocalAudit :key="generation" :lang="lang"/>
+      <RuleBuilder :key="generation" :lang="lang" @apply="csvSpec=$event"/>
+      <LocalAudit :key="generation" :lang="lang" :schema="csvSpec"/>
     </main>
     <footer><span>م. امین عسکری | AminAskariX.ir</span><span>PERSIAN ROOTS. DIGITAL FUTURE.</span></footer>
   </div>

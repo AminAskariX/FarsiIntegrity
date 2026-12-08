@@ -2,6 +2,7 @@
 import {computed,ref} from 'vue'
 import {KINDS,serializePolicies,csvArguments,type Policy,type Kind} from './policies.ts'
 const props=defineProps<{lang:'fa'|'en'}>()
+const emit=defineEmits<{apply:[spec:string]}>()
 const policies=ref<Policy[]>([{kind:'text',required:true}])
 const open=ref(false)
 const fa=computed(()=>props.lang==='fa')
@@ -25,6 +26,7 @@ function remove(i:number){if(policies.value.length>1)policies.value.splice(i,1)}
         <button :disabled="policies.length===1" @click="remove(i)">{{t.remove}}</button>
       </div>
       <div class="review-actions"><button :disabled="policies.length===100" @click="add" data-testid="rule-add">{{t.add}}</button><button @click="policies=[{kind:'text',required:true}]">{{t.reset}}</button></div>
+      <button data-testid="apply-rules" @click="emit('apply',spec)">{{fa?'انتقال قوانین به ممیزی محلی':'Use policies in local audit'}}</button>
       <p>{{t.limit}}</p>
       <label class="output-label">{{t.spec}}<textarea readonly dir="ltr" :value="spec" data-testid="rule-spec" rows="2"></textarea></label>
       <label class="output-label">{{t.args}}<textarea readonly dir="ltr" :value="args" rows="2"></textarea></label>

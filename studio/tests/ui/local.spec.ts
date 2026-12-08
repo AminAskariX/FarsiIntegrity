@@ -24,3 +24,29 @@ test('remote origin cannot select or send source files',async({page})=>{
   await expect(page.getByTestId('local-file')).toHaveCount(0)
   await expect(page.getByRole('alert')).toContainText('127.0.0.1')
 })
+
+
+test('typed CSV audit applies explicit Rule Builder policy',async({page})=>{
+  test.skip(process.env.STUDIO_BRIDGE_TEST!=='1','requires built local Rust binary')
+  await page.goto('http://127.0.0.1:4174')
+  await page.getByLabel('Switch language').click()
+  await page.getByTestId('rules-toggle').click()
+  await page.getByTestId('rule-kind-0').selectOption('toman')
+  await page.getByTestId('apply-rules').click()
+  await expect(page.getByTestId('local-mode')).toHaveValue('typed-csv')
+  await expect(page.getByTestId('active-schema')).toHaveText('toman')
+  await page.getByTestId('local-file').setInputFiles({name:'amount.csv',mimeType:'text/csv',buffer:Buffer.from('1.25\n')})
+  await page.getByTestId('local-run').click()
+  await expect(page.getByTestId('local-result')).toContainText('schema.money')
+  await expect(page.getByTestId('local-result')).not.toContainText('1.25')
+})
+test('unavailable bridge never receives a source POST',async({page})=>{
+  let posted=false
+  await page.route('**/api/audit/**',async route=>{posted=true;await route.abort()})
+  await page.goto('/')
+  await page.getByTestId('local-toggle').click()
+  await page.getByTestId('local-file').setInputFiles({name:'private.txt',mimeType:'text/plain',buffer:Buffer.from('private')})
+  await page.getByTestId('local-run').click()
+  await expect(page.getByRole('alert')).toBeVisible()
+  expect(posted).toBe(false)
+})

@@ -8,6 +8,15 @@ import subprocess
 
 MAX_INPUT = 64 * 1024
 MAX_OUTPUT = 8 * 1024 * 1024
+POLICIES = frozenset(("text", "id", "integer", "decimal", "mobile", "rial", "toman", "jalali"))
+
+def typed_command(spec):
+    if not spec or len(spec) > 1024:
+        return None
+    parts = spec.split(",")
+    if len(parts) > 100 or any(p.removesuffix("?") not in POLICIES for p in parts):
+        return None
+    return ("audit-csv", "--schema", spec)
 COMMANDS = {
     "/api/audit/text": ("audit", "--jsonl"),
     "/api/audit/csv": ("audit-csv",),
@@ -58,6 +67,8 @@ def make_server(port, binary, dist):
         def do_GET(self):
             if not self.host_ok():
                 return self.reject(403)
+            if self.path == "/api/health":
+                return self.reply(200, b'{"bridge_version":1,"read_only":true}')
             path = assets.get(self.path)
             if path is None:
                 return self.reject(404)
@@ -73,7 +84,16 @@ def make_server(port, binary, dist):
             if (not self.host_ok() or self.headers.get_all("Origin") != [origin]
                     or self.headers.get_all("X-FarsiIntegrity-Local") != ["1"]):
                 return self.reject(403)
-            if self.path not in COMMANDS:
+            schemas = self.headers.get_all("X-FarsiIntegrity-Schema") or []
+            if self.path == "/api/audit/typed-csv":
+                command = typed_command(schemas[0]) if len(schemas) == 1 else None
+                if command is None:
+                    return self.reject(400)
+            elif self.path in COMMANDS:
+                if schemas:
+                    return self.reject(400)
+                command = COMMANDS[self.path]
+            else:
                 return self.reject(404)
             if self.headers.get("Transfer-Encoding") or self.headers.get_all("Content-Type") != ["application/octet-stream"]:
                 return self.reject(415)
@@ -87,9 +107,9 @@ def make_server(port, binary, dist):
                 body = self.rfile.read(length)
                 if len(body) != length:
                     return self.reject(400)
-                # The current fixed commands emit one bounded coordinate finding
-                # per input character/field; 64 KiB bounds subprocess output.
-                result = subprocess.run([str(binary), *COMMANDS[self.path]], input=body,
+                # Fixed read-only commands and bounded input constrain output.
+                # Reject an oversized report; the child is still buffered in RAM.
+                result = subprocess.run([str(binary), *command], input=body,
                     stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=15, check=False,
                     cwd=dist, shell=False)
                 if result.returncode not in (0, 1) or len(result.stdout) > MAX_OUTPUT:

@@ -48,3 +48,5 @@
 - Add bounded loopback-only Studio bridge for fixed read-only Rust text/CSV/JSONL audit commands with real binary integration and browser tests.
 
 - Disable direct source selection on hosted Studio origins, require local bridge response marker, and suppress server exception logging.
+
+- Connect CSV Rule Builder to explicit typed local audits; preflight bridge capability before source transmission and add integration/privacy regression tests.

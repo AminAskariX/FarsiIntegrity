@@ -45,6 +45,22 @@ class BridgeTests(unittest.TestCase):
         status, body = self.request("POST", "/api/audit/text", b"clean", self.headers())
         self.assertEqual((status, json.loads(body)), (200, {"exit": 0, "report": ""}))
 
+    def test_typed_schema_is_allowlisted_and_read_only(self):
+        headers = dict(self.headers(), **{"X-FarsiIntegrity-Schema": "id,toman,jalali?"})
+        status, body = self.request("POST", "/api/audit/typed-csv", "۰۰۱,1.25,1403-12-30\n".encode(), headers)
+        self.assertEqual(status, 200)
+        report = json.loads(body)
+        self.assertEqual(report["exit"], 1)
+        self.assertIn("schema.money", report["report"])
+        self.assertNotIn("1.25", report["report"])
+        for spec in ["id;touch x", "id,,text", "id??", "--help", ",".join(["id"]*101)]:
+            bad = dict(self.headers(), **{"X-FarsiIntegrity-Schema": spec})
+            self.assertEqual(self.request("POST", "/api/audit/typed-csv", b"x", bad)[0], 400)
+        self.assertEqual(self.request("POST", "/api/audit/typed-csv", b"x", self.headers())[0], 400)
+        self.assertEqual(self.request("POST", "/api/audit/text", b"x", headers)[0], 400)
+        status, body = self.request("GET", "/api/health")
+        self.assertEqual((status, json.loads(body)), (200, {"bridge_version":1,"read_only":True}))
+
     def test_reject_cross_origin_and_unknown_operation(self):
         for headers in [{}, dict(self.headers(), Origin="https://example.com"), dict(self.headers(), Host="evil.test")]:
             self.assertEqual(self.request("POST", "/api/audit/text", b"x", headers)[0], 403)

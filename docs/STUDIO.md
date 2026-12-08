@@ -41,3 +41,6 @@ From the repository root, build the trusted binary with `cargo build --locked` a
 Direct source selection is disabled on non-loopback origins (including hosted Studio previews). The bridge response marker is a compatibility check, not cryptographic authentication. Only use a trusted local server.
 
 انتخاب فایل برای ممیزی مستقیم در نسخه میزبانی‌شده غیرفعال است؛ نشانگر پاسخ پل، احراز هویت رمزنگاری‌شده نیست.
+
+## Typed direct audit / ممیزی نوع‌دار مستقیم
+Select policies in Rule Builder and choose Use policies in local audit. Review the active schema, select a headerless CSV and explicitly run the audit. Only the eight existing policy tokens and optional `?` suffix, maximum 100 columns, are accepted by the bridge. A read-only capability probe precedes source transmission; ordinary preview without the bridge does not receive a source POST. The marker is not cryptographic authentication against local programs. در سازنده قوانین، سیاست ستون‌ها را مشخص و به ممیزی محلی منتقل کنید. پس از بررسی طرح فعال و انتخاب فایل، ممیزی فقط‌خواندنی را اجرا کنید. قبل از ارسال فایل وجود پل محلی بررسی می‌شود؛ هیچ فرمان دلخواه یا تغییر داده اجرا نمی‌شود.
