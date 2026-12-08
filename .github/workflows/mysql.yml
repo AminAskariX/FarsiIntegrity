@@ -35,6 +35,7 @@ jobs:
           INSERT INTO fixture.customers VALUES(1,'علي-private'),(2,'علی'),(3,NULL);
           CREATE VIEW fixture.customer_view AS SELECT * FROM fixture.customers;
           CREATE TABLE fixture.large(name text) ENGINE=InnoDB;
+          SET SESSION cte_max_recursion_depth=2000;
           INSERT INTO fixture.large WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<1001) SELECT 'safe' FROM n;
           CREATE TABLE fixture.oversize(name text) ENGINE=InnoDB;
           INSERT INTO fixture.oversize VALUES(REPEAT('private',1000));

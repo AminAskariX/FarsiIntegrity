@@ -4,23 +4,37 @@ from pathlib import Path
 import subprocess
 import sys
 import unittest
+from unittest.mock import patch
 from postgres_adapter import audit, discover, identifier, InvalidSource, query
 
 ROOT=Path(__file__).resolve().parents[1]
 PSQL=Path(os.environ["FI_PSQL"])
 BINARY=ROOT/"target"/"debug"/"farsiintegrity"
 
+# Only fixture integration tests may show database client stderr.
+# Production adapters continue to discard raw client errors.
+def fixture_diagnostics(run):
+    def invoke(*args, **kwargs):
+        if kwargs.get("stderr")==subprocess.DEVNULL:
+            kwargs["stderr"]=subprocess.PIPE
+        result=run(*args, **kwargs)
+        if result.returncode != 0 and isinstance(result.stderr,bytes) and result.stderr:
+            print("Synthetic fixture diagnostic:",result.stderr.decode("utf-8",errors="replace")[:2000],file=sys.stderr)
+        return result
+    return invoke
+
 class PostgreSQLTests(unittest.TestCase):
     def test_discovery_and_real_audit(self):
-        tables=discover(PSQL,"fixture")
-        self.assertEqual(len(tables),3)
-        self.assertNotIn("customer",json.dumps(tables))
-        self.assertEqual(discover(PSQL,"fixture",True)[0]["name"],"customers")
-        result=audit(PSQL,BINARY,"fixture","customers","name")
-        self.assertEqual(len(result),1)
-        self.assertEqual(result[0]["code"],"unicode.arabic-letter")
-        self.assertNotIn("private",json.dumps(result))
-        self.assertEqual(query(PSQL,"SELECT json_build_object('n',count(*)) FROM fixture.customers WHERE name='علي-private';"),[{"n":1}])
+        with patch("subprocess.run", side_effect=fixture_diagnostics(subprocess.run)):
+            tables=discover(PSQL,"fixture")
+            self.assertEqual(len(tables),3)
+            self.assertNotIn("customer",json.dumps(tables))
+            self.assertEqual(discover(PSQL,"fixture",True)[0]["name"],"customers")
+            result=audit(PSQL,BINARY,"fixture","customers","name")
+            self.assertEqual(len(result),1)
+            self.assertEqual(result[0]["code"],"unicode.arabic-letter")
+            self.assertNotIn("private",json.dumps(result))
+            self.assertEqual(query(PSQL,"SELECT json_build_object('n',count(*)) FROM fixture.customers WHERE name='علي-private';"),[{"n":1}])
     def test_reject_unsupported_sources_and_limits(self):
         for table,column in [("customer_view","name"),("customers","id"),("large","name"),("oversize","name"),("customers; DROP TABLE x","name")]:
             with self.assertRaises(InvalidSource):
