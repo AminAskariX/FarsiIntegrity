@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { CODES, MAX_BYTES, parseReport, parsePlan, parseSimulation, ReportError, type Code, type Report, type Plan, type Simulation } from './report.ts'
+import { parseSqlColumns, type SqlColumn } from './sqlColumns.ts'
 import CandidateReview from './CandidateReview.vue'
 import RuleBuilder from './RuleBuilder.vue'
 import LocalAudit from './LocalAudit.vue'
 import { parseCandidates, type Candidates } from './candidates.ts'
+const sqlColumns = ref<SqlColumn[]|null>(null)
+const sqlPage = ref(1)
 const candidates = ref<Candidates|null>(null)
 const candidateDigest = ref('')
 const csvSpec = ref('')
@@ -12,7 +15,7 @@ const lang = ref<'fa'|'en'>('fa')
 const theme = ref<'light'|'dark'>('dark')
 const exit = ref<number>(-1)
 const report = ref<Report|null>(null)
-const mode = ref<'findings'|'plan'|'simulation'|'candidates'>('findings')
+const mode = ref<'findings'|'plan'|'simulation'|'candidates'|'sql-columns'>('findings')
 const plan = ref<Plan|null>(null)
 const simulation = ref<Simulation|null>(null)
 const error = ref('')
@@ -34,7 +37,7 @@ const distribution = computed(()=>CODES.flatMap(code=>{const n=report.value?.cou
 watch([lang,theme],()=>{document.documentElement.lang=lang.value;document.documentElement.dir=lang.value==='fa'?'rtl':'ltr';document.documentElement.dataset.theme=theme.value},{immediate:true})
 watch(filter,()=>page.value=1)
 watch([exit,mode],()=>clear())
-function clear(){generation++;loading.value=false;report.value=null;plan.value=null;simulation.value=null;candidates.value=null;candidateDigest.value='';csvSpec.value='';error.value='';filter.value='all';page.value=1;if(fileInput.value)fileInput.value.value=''}
+function clear(){generation++;sqlColumns.value=null;sqlPage.value=1;loading.value=false;report.value=null;plan.value=null;simulation.value=null;candidates.value=null;candidateDigest.value='';csvSpec.value='';error.value='';filter.value='all';page.value=1;if(fileInput.value)fileInput.value.value=''}
 async function load(event:Event){
   const input=event.target as HTMLInputElement
   const file=input.files?.[0]
@@ -47,7 +50,8 @@ async function load(event:Event){
     if(file.size>MAX_BYTES)throw new ReportError('size')
     const bytes=new Uint8Array(await file.arrayBuffer())
     if(token!==generation)return
-    if(mode.value==='plan')plan.value=parsePlan(bytes,exit.value)
+    if(mode.value==='sql-columns')sqlColumns.value=parseSqlColumns(bytes,exit.value)
+    else if(mode.value==='plan')plan.value=parsePlan(bytes,exit.value)
     else if(mode.value==='simulation')simulation.value=parseSimulation(bytes,exit.value)
     else if(mode.value==='candidates'){
       const parsed=parseCandidates(bytes,exit.value)
@@ -69,7 +73,7 @@ async function load(event:Event){
     <main>
       <section class="hero"><div><p class="eyebrow">DATA QUALITY / WORKSPACE</p><h1>{{t.title}}</h1><p>{{t.intro}}</p></div><div class="hero-mark" aria-hidden="true"><span></span><span></span><span></span><b>✓</b></div></section>
       <section class="panel import"><div><h2>{{t.import}}</h2><p>{{t.help}}</p></div><div class="fields">
-        <label>{{lang==='fa'?'نوع گزارش':'Report type'}}<select v-model="mode" data-testid="mode"><option value="findings">{{lang==='fa'?'یافته‌های ممیزی':'Audit findings'}}</option><option value="plan">{{lang==='fa'?'برنامه وابستگی':'Dependency plan'}}</option><option value="candidates">{{lang==='fa'?'بررسی تطابق رکوردها':'Candidate review'}}</option><option value="simulation">{{lang==='fa'?'شبیه‌سازی تراکنش':'Transaction rehearsal'}}</option></select></label>
+        <label>{{lang==='fa'?'نوع گزارش':'Report type'}}<select v-model="mode" data-testid="mode"><option value="findings">{{lang==='fa'?'یافته‌های ممیزی':'Audit findings'}}</option><option value="sql-columns">{{lang==='fa'?'ساختار ستون‌های SQL':'SQL column metadata'}}</option><option value="plan">{{lang==='fa'?'برنامه وابستگی':'Dependency plan'}}</option><option value="candidates">{{lang==='fa'?'بررسی تطابق رکوردها':'Candidate review'}}</option><option value="simulation">{{lang==='fa'?'شبیه‌سازی تراکنش':'Transaction rehearsal'}}</option></select></label>
         <label>{{t.exit}}<select v-model.number="exit" data-testid="exit"><option :value="-1">—</option><option :value="0">0 · {{t.zero}}</option><option :value="1">1 · {{t.total}}</option><option :value="2">2 · Error</option></select></label>
         <label class="file">{{t.pick}}<input ref="fileInput" type="file" accept=".jsonl,.ndjson,.json,.txt" data-testid="file" :disabled="exit!==0&&exit!==1" @change="load"></label>
         <button class="secondary" @click="clear">{{t.clear}}</button>
@@ -92,6 +96,14 @@ async function load(event:Event){
           <p data-testid="rollback">{{lang==='fa'?'بازگشت در محیط موقت: تأییدشده در گزارش':'Staging rollback: verified in report'}}</p>
         </section>
       </template>
+      <section v-else-if="sqlColumns" class="panel">
+        <h2>{{lang==='fa'?'ساختار ستون‌های SQL':'SQL column metadata'}}</h2>
+        <p>{{lang==='fa'?'فقط فراداده بدون نام؛ اتصال زنده برقرار نشده است.':'Anonymous metadata only; no live connection.'}}</p>
+        <p data-testid="sql-eligible">{{number(sqlColumns.filter(c=>c.auditable).length)}} / {{number(sqlColumns.length)}}</p>
+        <p v-if="!sqlColumns.length">{{lang==='fa'?'فراداده قابل مشاهده نیست؛ نبود جدول اثبات نشده است.':'No visible metadata; table absence is not established.'}}</p>
+        <div class="table-wrap"><table><thead><tr><th>{{t.column}}</th><th>{{lang==='fa'?'قابل ممیزی متنی':'Text audit eligible'}}</th></tr></thead><tbody data-testid="sql-columns"><tr v-for="c in sqlColumns.slice((sqlPage-1)*25,sqlPage*25)" :key="c.column"><td>{{number(c.column)}}</td><td>{{c.auditable?(lang==='fa'?'بله':'Yes'):(lang==='fa'?'خیر':'No')}}</td></tr></tbody></table></div>
+        <div class="pagination"><button :disabled="sqlPage===1" @click="sqlPage--">{{t.prev}}</button><span>{{number(sqlPage)}} / {{number(Math.max(1,Math.ceil(sqlColumns.length/25)))}}</span><button :disabled="sqlPage>=Math.ceil(sqlColumns.length/25)" @click="sqlPage++">{{t.next}}</button></div>
+      </section>
       <CandidateReview v-else-if="candidates" :key="generation" :report="candidates" :digest="candidateDigest" :lang="lang"/>
       <section v-else class="panel empty"><div class="empty-icon" aria-hidden="true">◎</div><h2>{{t.empty}}</h2><p>{{t.note}}</p></section>
       <RuleBuilder :key="generation" :lang="lang" @apply="csvSpec=$event"/>

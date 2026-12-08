@@ -94,3 +94,13 @@ test('Excel findings retain real sparse coordinates and one explicit worksheet',
   assert.throws(()=>parseReport(bytes(JSON.stringify(base)+'\n'+JSON.stringify({...base,sheet:3})),1),ReportError)
   assert.throws(()=>parseReport(bytes(JSON.stringify(base)+'\n'+line),1),ReportError)
 })
+
+import { parseSqlColumns } from '../src/sqlColumns.ts'
+test('SQL metadata permits sparse physical ordinals and rejects names or values',()=>{
+  const row={schema_version:1,column:2,auditable:true}
+  assert.deepEqual(parseSqlColumns(bytes(JSON.stringify(row)),0),[{column:2,auditable:true}])
+  assert.deepEqual(parseSqlColumns(bytes(''),0),[])
+  for(const bad of [{...row,name:'private'},{...row,column:1601},{...row,auditable:1},{...row,column:0},{...row,raw:'private'}])assert.throws(()=>parseSqlColumns(bytes(JSON.stringify(bad)),0),ReportError)
+  assert.throws(()=>parseSqlColumns(bytes(JSON.stringify(row)+'\n'+JSON.stringify(row)),0),ReportError)
+  assert.throws(()=>parseSqlColumns(bytes(JSON.stringify(row)),1),ReportError)
+})

@@ -66,3 +66,5 @@
 - Preserve Unicode line separators in SQL JSONL framing and add independent real-Rust SQL audit contract regressions.
 
 - Add opt-in named, read-only SQL column discovery for PostgreSQL and MySQL.
+
+- Add offline anonymous SQL column metadata inspection to bilingual Studio, with strict parser and pagination regressions.

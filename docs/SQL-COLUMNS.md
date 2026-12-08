@@ -12,3 +12,8 @@ MySQL requires a trusted static schema without concurrent DDL.
 ستون و قابلیت ممیزی متنی است؛ هیچ مقدار رکوردی خوانده نمی‌شود. خروجی خالی
 لزوماً به معنای نبود جدول نیست. ممیزی همچنان نیازمند بررسی مستقل مجوز و نوع ستون است.
 در MySQL تغییر همزمان ساختار پشتیبانی نمی‌شود.
+
+## Studio / محیط گرافیکی
+Import anonymous `columns` JSONL (without `--names`) using SQL column metadata mode and exit 0. Sparse physical ordinals are preserved; eligibility is displayed in pages of 25. Named reports and unknown fields are rejected. This is offline inspection, not a live database connection.
+
+در Studio نوع گزارش ساختار ستون‌های SQL و کد خروج صفر را انتخاب کنید. گزارش بدون نام را وارد کنید؛ شماره‌های واقعی ستون و قابلیت ممیزی در صفحات ۲۵تایی نمایش داده می‌شوند. اتصال زنده یا اجرای ممیزی از این بخش انجام نمی‌شود.
