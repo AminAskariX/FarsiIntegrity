@@ -72,3 +72,5 @@
 - Add strict local read-only SQL source profiles and include SQL column/profile guides in host packages.
 
 - Add end-to-end SQL profile regression tests to both real database fixture workflows.
+
+- Reject unknown SQL engines and invalid identifiers at the direct profile dispatcher boundary.

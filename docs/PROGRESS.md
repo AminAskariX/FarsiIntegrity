@@ -113,3 +113,6 @@ Base HEAD: 1824942aef2c25779482b2d62c9418d989900fb7. Main only, no open PRs/rele
 
 ## Real SQL profile integration — 2026-12-08
 Base HEAD: cf95878cdf3bed077f76959586a3695cb3b97be0. Main only, no open PRs or releases. Base PostgreSQL 48142657030, MySQL 48142656997, Studio 48142657015 succeeded. Rust 48142656856 Linux and Windows succeeded; macOS cancelled, overall failure. Added real fixture profile load/discover/columns/audit and negative tests for both engines. No new test success claimed; macOS and full release gates remain outstanding. Next: verify profile integration, then secure Studio source selection.
+
+## SQL dispatcher boundary hardening — 2026-12-08
+Base HEAD: 24b8330f04fd0a33f16f5b9deade5429e61a209f. Main only, no open PRs/releases. PostgreSQL 48154146160, MySQL 48154146037 and Studio 48154145977 succeeded; Rust 48154146129 Linux/Windows succeeded, macOS cancelled. Added explicit engine allowlist and identifier validation at direct dispatcher boundary, with negative tests verifying no client call. New CI pending; no local test execution claimed. Studio live connection and full release gates remain outstanding.

@@ -26,6 +26,17 @@ class Profiles(unittest.TestCase):
             path.write_bytes(b" "*8193)
             with self.assertRaises(InvalidSource):
                 load_profile(path)
+    def test_invalid_dispatch_never_invokes_client(self):
+        p={"engine":"postgres","client":sys.executable,"schema":"fixture"}
+        with patch("source_profile.pg.columns") as columns, patch("source_profile.my.discover") as discover:
+            for table in ("x;DROP TABLE x","x\n","", "a"*65):
+                with self.assertRaises(InvalidSource):
+                    execute(p,"columns",table)
+            with self.assertRaises(InvalidSource):
+                execute({**p,"engine":"unknown"},"discover")
+            columns.assert_not_called()
+            discover.assert_not_called()
+
     def test_mysql_dispatch_and_no_write(self):
         p={"engine":"mysql","client":sys.executable,"defaults":"fixture.cnf","schema":"fixture"}
         with patch("source_profile.my.audit",return_value=[]) as call:

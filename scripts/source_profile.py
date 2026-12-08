@@ -39,11 +39,16 @@ def load_profile(path):
     return p
 
 def execute(p,operation,table=None,column=None,binary=None):
+    require(isinstance(p,dict) and p.get("engine") in ("postgres","mysql"))
     require(operation in ("discover","columns","audit"))
     require((table is not None)==(operation!="discover"))
     require((column is not None)==(operation=="audit"))
     require((binary is not None)==(operation=="audit"))
     adapter=pg if p["engine"]=="postgres" else my
+    if table is not None:
+        adapter.identifier(table)
+    if column is not None:
+        adapter.identifier(column)
     args=[p["client"]]
     if adapter is my:
         args.append(p["defaults"])

@@ -26,3 +26,5 @@ Only these three operations are supported. Reports omit names and raw values; ex
 The database fixture workflows exercise profile loading, anonymous table/column discovery, real Rust auditing, and rejection of views, oversized values and unsupported operations. Results are tracked in Actions; test presence does not imply a passing run.
 
 گردش‌کارهای پایگاه داده بارگذاری پروفایل، کشف ناشناس جدول و ستون، ممیزی واقعی Rust و رد نماها، مقادیر بزرگ و عملیات غیرمجاز را بررسی می‌کنند. نتیجه اجرا در Actions قابل مشاهده است.
+
+Direct dispatcher calls also reject unknown engines and invalid table/column identifiers before invoking a client. / فراخوانی مستقیم نیز موتور ناشناخته و شناسه نامعتبر را پیش از اجرای کلاینت رد می‌کند.
