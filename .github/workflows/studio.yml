@@ -13,15 +13,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - name: Install locked dependencies
-        if: hashFiles('studio/package-lock.json') != ''
-        run: npm ci --ignore-scripts --no-audit --no-fund
-      - name: Bootstrap lockfile
-        if: hashFiles('studio/package-lock.json') == ''
-        run: npm install --ignore-scripts --no-audit --no-fund
-      - name: Emit public lockfile transfer chunks
-        if: hashFiles('studio/package-lock.json') != '' && github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: node -e "const fs=require('node:fs');const crypto=require('node:crypto');const data=fs.readFileSync('package-lock.json');console.log('STUDIO_LOCK_SHA256 '+crypto.createHash('sha256').update(data).digest('hex'));const hex=data.toString('hex');for(let i=0;i<hex.length;i+=2000)console.log('STUDIO_LOCK_CHUNK '+hex.slice(i,i+2000));console.log('STUDIO_LOCK_END')"
+      - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm test
       - run: npm run build
       - run: npx playwright install --with-deps chromium

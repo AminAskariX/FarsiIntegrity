@@ -4,14 +4,14 @@ The Vue 3 / TypeScript Studio is a local report viewer, not a backend or migrati
 
 ```sh
 cd studio
-npm install
+npm ci
 npm run build
 npm run preview
 ```
 
 Open the loopback URL printed by Vite. Generate a completed CLI JSONL findings report and record its exit code. Choose 0 (clean) or 1 (findings) before importing. Exit 2 reports are rejected; the app relies on the operator's truthful confirmation, not a signed completion receipt. Supported inputs: Unicode, typed CSV, JSONL string audits, SQLite text and aggregate FK findings. Dependency plan and staging simulation summaries are supported via the report type selector. Discovery and raw graph reports are not yet imported. Candidate groups are supported in the review workspace. Limits: 8 MiB, 50,000 finding rows. No uploads, telemetry, browser storage or external assets; source values are not accepted as report fields. The browser and local OS may still retain memory or filename history. Use the built preview, not the development server, with sensitive reports. Do not expose the server on a network.
 
-Development dependencies currently use compatible version ranges; the npm lockfile will be captured from CI and reviewed before a reproducible release. UI tests cover import, RTL/LTR switching, clear, malformed reports and no external network requests. Desktop Tauri, source selection, CLI invocation, rule editor and source-bound approval remain pending.
+The npm lockfile was recovered from successful CI 48103907008, checked against its SHA-256, package manifest and registry integrity metadata. CI now uses npm ci. Dependency vulnerability review and full reproducibility checks remain pending. UI tests cover import, RTL/LTR switching, clear, malformed reports and no external network requests. Desktop Tauri, source selection, CLI invocation, rule editor and source-bound approval remain pending.
 
 ## فارسی
 
