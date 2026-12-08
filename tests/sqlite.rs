@@ -178,3 +178,24 @@ fn foreign_key_audit_checks_clean_data_and_rejects_excess_rows() {
     assert_eq!(out.status.code(),Some(2));
     assert!(out.stdout.is_empty());
 }
+
+
+#[test]
+fn dependency_diagnostics_separate_cycles_and_downstream_blocks() {
+    use farsiintegrity::sqlite::{Graph, Relation, dependency_diagnostics};
+    let edge = |child, parent| Relation { child, parent, constraint:0, columns:1 };
+    let graph = Graph {
+        primary_key_columns: vec![1;9],
+        relations: vec![
+            edge(1,Some(2)),edge(2,Some(1)),edge(3,Some(2)),
+            edge(4,None),edge(5,Some(4)),edge(6,Some(6)),
+            edge(7,Some(8)),edge(8,Some(7)),edge(9,Some(8)),edge(9,Some(4))
+        ],
+    };
+    let result = dependency_diagnostics(&graph).unwrap();
+    assert_eq!(result.cycles, vec![vec![1,2],vec![6],vec![7,8]]);
+    assert_eq!(result.missing_parent,vec![4]);
+    assert_eq!(result.blocked_dependents,vec![3,5,9]);
+    let invalid = Graph { primary_key_columns:vec![1],relations:vec![edge(1,Some(0))] };
+    assert!(dependency_diagnostics(&invalid).is_err());
+}

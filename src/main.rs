@@ -108,9 +108,11 @@ fn check_fk_sqlite(path: &str) -> io::Result<bool> {
 fn plan_sqlite(path: &str) -> io::Result<bool> {
     let graph = farsiintegrity::sqlite::graph(std::path::Path::new(path))?;
     let (order, blocked) = farsiintegrity::sqlite::dependency_plan(&graph)?;
+    let diagnostics = farsiintegrity::sqlite::dependency_diagnostics(&graph)?;
     writeln!(io::stdout().lock(), "{}", serde_json::json!({
         "schema_version":1,"kind":"dependency_plan","order":order,"blocked":blocked,
-        "metadata_only":true
+        "metadata_only":true,"cycles":diagnostics.cycles,
+        "missing_parent":diagnostics.missing_parent,"blocked_dependents":diagnostics.blocked_dependents
     }))?;
     Ok(!blocked.is_empty())
 }

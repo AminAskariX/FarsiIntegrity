@@ -44,3 +44,6 @@ Base HEAD: da8f4b800864a8a4e6db8c397fb1613a4f445030. Main only, no open PRs or r
 
 ## Foreign-key integrity iteration — 2026-12-08
 Base HEAD: 56ce86cbb99b8ce26f6d7d7e34f92adfffb95f10. Concurrent dependency-plan commit preserved. Main only, no open PRs or releases. Base CI 48092831940 and graph CI 48092497236 queued; last confirmed success 48090907824, SQLite failure 48091850231. Added read-only foreign-key check with global row/violation budgets, deterministic aggregate reports, composite/null key and unchanged-source tests. No local execution; new CI pending. Next: verify CI, distinguish cycle members from blocked dependents, migration simulation and dependency lockfile/security review. No stable release.
+
+## Dependency diagnostics — 2026-12-08
+Base HEAD: a2055fdc3dd1393b1b5afe07ce8fd9f7b05eeaa7. Added iterative bounded strongly connected group discovery over blocked nodes, direct missing-parent and downstream-block classifications, CLI fields, regression test and bilingual contract. Existing parent-first preview retained. No local execution; CI pending. No migration execution or release. Next: verify current CI, plan/rollback simulation on disposable copies, lockfile and package verification.

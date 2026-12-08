@@ -249,3 +249,65 @@ pub fn check_foreign_keys(path: &Path) -> io::Result<Vec<ForeignKeyViolation>> {
         child,parent,constraint,count
     }).collect())
 }
+
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct DependencyDiagnostics {
+    pub cycles: Vec<Vec<usize>>,
+    pub missing_parent: Vec<usize>,
+    pub blocked_dependents: Vec<usize>,
+}
+
+/// Distinguish strongly connected components from downstream blocked tables.
+/// Iterative reachability over a bounded graph; never recurse on input.
+pub fn dependency_diagnostics(graph: &Graph) -> io::Result<DependencyDiagnostics> {
+    let (_, blocked) = dependency_plan(graph)?;
+    let n = graph.primary_key_columns.len();
+    let mut parents = vec![Vec::new(); n];
+    let mut missing = vec![false; n];
+    for edge in &graph.relations {
+        if let Some(parent) = edge.parent {
+            parents[edge.child - 1].push(parent - 1);
+        } else {
+            missing[edge.child - 1] = true;
+        }
+    }
+    fn reachable(start: usize, edges: &[Vec<usize>]) -> Vec<bool> {
+        let mut seen = vec![false; edges.len()];
+        let mut stack = vec![start];
+        seen[start] = true;
+        while let Some(node) = stack.pop() {
+            for &next in &edges[node] {
+                if !seen[next] {
+                    seen[next] = true;
+                    stack.push(next);
+                }
+            }
+        }
+        seen
+    }
+    let mut reverse = vec![Vec::new(); n];
+    for (child, links) in parents.iter().enumerate() {
+        for &parent in links { reverse[parent].push(child); }
+    }
+    let mut assigned = vec![false; n];
+    let mut in_cycle = vec![false; n];
+    let mut cycles = Vec::new();
+    for &ordinal in &blocked {
+        let node = ordinal - 1;
+        if assigned[node] { continue; }
+        let forward = reachable(node, &parents);
+        let backward = reachable(node, &reverse);
+        let component: Vec<_> = (0..n).filter(|&i| forward[i] && backward[i]).collect();
+        let cyclic = component.len() > 1 || parents[node].contains(&node);
+        for &i in &component {
+            assigned[i] = true;
+            in_cycle[i] = cyclic;
+        }
+        if cyclic { cycles.push(component.into_iter().map(|i| i+1).collect()); }
+    }
+    let missing_parent = (0..n).filter(|&i| missing[i]).map(|i| i+1).collect();
+    let blocked_dependents = blocked.into_iter()
+        .filter(|&i| !missing[i-1] && !in_cycle[i-1]).collect();
+    Ok(DependencyDiagnostics { cycles, missing_parent, blocked_dependents })
+}

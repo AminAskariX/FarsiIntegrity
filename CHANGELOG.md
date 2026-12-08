@@ -28,3 +28,5 @@
 - Add conservative read-only SQLite dependency preview with deterministic ordering and blocked descendants.
 
 - Add bounded, aggregate SQLite foreign-key integrity checks and privacy regressions.
+
+- Separate cyclic dependency groups, missing parents and downstream blocked tables in migration previews.
