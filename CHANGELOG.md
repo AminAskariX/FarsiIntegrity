@@ -52,3 +52,5 @@
 - Connect CSV Rule Builder to explicit typed local audits; preflight bridge capability before source transmission and add integration/privacy regression tests.
 
 - Add bounded exact composite CSV candidate matching (up to eight distinct columns), backward-compatible reports and Studio review support.
+
+- Add restricted read-only XLSX worksheet discovery and Rust Unicode text audit adapter, privacy/limit tests and packaged documentation.

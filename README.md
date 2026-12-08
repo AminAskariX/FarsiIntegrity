@@ -51,3 +51,6 @@ Read-only schema discovery and text audit for trusted offline SQLite backups. [S
 
 ## FarsiIntegrity Studio
 Local Vue 3 / TypeScript report viewer, bilingual RTL/LTR and dark/light themes. [Run the Studio preview](docs/STUDIO.md). Not a migration executor.
+
+### Excel XLSX adapter
+Bounded read-only worksheet discovery and text audit through the Rust CLI. [Excel guide](docs/XLSX.md).

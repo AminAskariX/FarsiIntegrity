@@ -18,6 +18,8 @@ jobs:
         with:
           python-version: '3.12'
       - run: python scripts/test_package.py
+      - run: cargo build --locked
+      - run: python scripts/test_xlsx_adapter.py
       - name: Build tested host binary
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: cargo build --release --locked
