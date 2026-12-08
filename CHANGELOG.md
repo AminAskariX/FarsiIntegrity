@@ -32,3 +32,5 @@
 - Separate cyclic dependency groups, missing parents and downstream blocked tables in migration previews.
 
 - Add bounded, isolated SQLite staging normalization rehearsal with collision counts and verified rollback checks.
+
+- Commit CI-generated Cargo.lock verified identical across Linux, macOS and Windows archives; enforce locked tests and disable matrix fail-fast.
