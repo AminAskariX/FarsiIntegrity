@@ -41,6 +41,7 @@ def make_server(port, binary, dist):
             self.send_header("Content-Type", mime)
             self.send_header("Content-Length", str(len(data)))
             self.send_header("Cache-Control", "no-store")
+            self.send_header("X-FarsiIntegrity-Bridge", "1")
             self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header("Referrer-Policy", "no-referrer")
             self.send_header("Content-Security-Policy", CSP)
@@ -99,7 +100,11 @@ def make_server(port, binary, dist):
             self.reply(200, json.dumps({"exit": result.returncode, "report": report},
                                       ensure_ascii=True).encode("ascii"))
 
-    return HTTPServer(("127.0.0.1", port), Handler)
+    class QuietServer(HTTPServer):
+        def handle_error(self, request, client_address):
+            pass  # Never emit request exception details or source data.
+
+    return QuietServer(("127.0.0.1", port), Handler)
 
 if __name__ == "__main__":
     root = Path(__file__).resolve().parents[1]

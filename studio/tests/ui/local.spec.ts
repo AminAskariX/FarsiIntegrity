@@ -10,3 +10,17 @@ test('real local Rust audit from Studio',async({page})=>{
   await expect(page.getByTestId('local-result')).toContainText('unicode.arabic-letter')
   await expect(page.getByTestId('local-result')).not.toContainText('private')
 })
+
+test('remote origin cannot select or send source files',async({page})=>{
+  const html=await (await page.request.get('http://127.0.0.1:4173')).text()
+  await page.route('http://remote.test/**',async route=>{
+    const path=new URL(route.request().url()).pathname
+    if(path==='/')return route.fulfill({contentType:'text/html',body:html})
+    const asset=await page.request.get('http://127.0.0.1:4173'+path)
+    return route.fulfill({response:asset})
+  })
+  await page.goto('http://remote.test/')
+  await page.getByTestId('local-toggle').click()
+  await expect(page.getByTestId('local-file')).toHaveCount(0)
+  await expect(page.getByRole('alert')).toContainText('127.0.0.1')
+})

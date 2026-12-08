@@ -46,3 +46,5 @@
 - Commit verified Studio npm lockfile and require npm ci; remove temporary public lock transfer step.
 
 - Add bounded loopback-only Studio bridge for fixed read-only Rust text/CSV/JSONL audit commands with real binary integration and browser tests.
+
+- Disable direct source selection on hosted Studio origins, require local bridge response marker, and suppress server exception logging.
