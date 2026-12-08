@@ -130,3 +130,51 @@ fn dependency_plan_cli_is_read_only() {
     assert_eq!(report["metadata_only"], true);
     assert_eq!(std::fs::read(&path).unwrap(), before);
 }
+
+
+#[test]
+fn foreign_key_audit_reports_counts_without_values_or_rowids() {
+    let fixture = Fixture::new();
+    let path = fixture.path();
+    {
+        let conn = Connection::open(&path).unwrap();
+        conn.execute_batch("PRAGMA foreign_keys=OFF;
+            CREATE TABLE private_parent(a TEXT,b TEXT,PRIMARY KEY(a,b)) WITHOUT ROWID;
+            CREATE TABLE private_child(id INTEGER PRIMARY KEY,a TEXT,b TEXT,
+                FOREIGN KEY(a,b) REFERENCES private_parent(a,b));
+            INSERT INTO private_parent VALUES('secret','ok');
+            INSERT INTO private_child VALUES(11,'secret','ok'),(12,'secret','bad'),(13,'missing','bad'),(14,NULL,'bad');").unwrap();
+    }
+    let before = std::fs::read(&path).unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_farsiintegrity"))
+        .args(["check-fk-sqlite","--db"]).arg(&path).output().unwrap();
+    assert_eq!(out.status.code(),Some(1));
+    let report = String::from_utf8(out.stdout).unwrap();
+    let value: serde_json::Value = serde_json::from_str(report.trim()).unwrap();
+    assert_eq!(value["child"],1);
+    assert_eq!(value["parent"],2);
+    assert_eq!(value["count"],2);
+    assert!(value.get("rowid").is_none());
+    assert!(!report.contains("secret"));
+    assert!(!report.contains("private"));
+    assert_eq!(std::fs::read(&path).unwrap(),before);
+}
+
+#[test]
+fn foreign_key_audit_checks_clean_data_and_rejects_excess_rows() {
+    let fixture = Fixture::new();
+    let path = fixture.path();
+    {
+        let conn = Connection::open(&path).unwrap();
+        conn.execute_batch("CREATE TABLE t(id INTEGER PRIMARY KEY); INSERT INTO t VALUES(1);").unwrap();
+    }
+    assert!(farsiintegrity::sqlite::check_foreign_keys(&path).unwrap().is_empty());
+    {
+        let conn = Connection::open(&path).unwrap();
+        conn.execute_batch("WITH RECURSIVE n(x) AS (SELECT 2 UNION ALL SELECT x+1 FROM n WHERE x<100001) INSERT INTO t SELECT x FROM n;").unwrap();
+    }
+    let out = Command::new(env!("CARGO_BIN_EXE_farsiintegrity"))
+        .args(["check-fk-sqlite","--db"]).arg(&path).output().unwrap();
+    assert_eq!(out.status.code(),Some(2));
+    assert!(out.stdout.is_empty());
+}

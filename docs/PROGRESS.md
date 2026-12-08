@@ -41,3 +41,6 @@ Base HEAD: e5de02e6ee013b5d18ed0e0bee318ebf36b7e681. Main only, no open PRs/rele
 
 ## Dependency preview — 2026-12-08
 Base HEAD: da8f4b800864a8a4e6db8c397fb1613a4f445030. Main only, no open PRs or releases. Previous graph CI queued (48092497236); no new passing evidence. Added bounded deterministic parent-first metadata plan, conservative blocking for cycles/self-references/missing parents and descendants, invalid ordinal validation, unit-style and CLI source-byte regression tests, bilingual guide. This is not a migration executor or row-level validation. Tests pending CI. Next: verify CI, row-level FK checks, lockfile and security review. No stable release.
+
+## Foreign-key integrity iteration — 2026-12-08
+Base HEAD: 56ce86cbb99b8ce26f6d7d7e34f92adfffb95f10. Concurrent dependency-plan commit preserved. Main only, no open PRs or releases. Base CI 48092831940 and graph CI 48092497236 queued; last confirmed success 48090907824, SQLite failure 48091850231. Added read-only foreign-key check with global row/violation budgets, deterministic aggregate reports, composite/null key and unchanged-source tests. No local execution; new CI pending. Next: verify CI, distinguish cycle members from blocked dependents, migration simulation and dependency lockfile/security review. No stable release.

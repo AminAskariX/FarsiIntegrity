@@ -196,3 +196,56 @@ pub fn dependency_plan(graph: &Graph) -> io::Result<(Vec<usize>, Vec<usize>)> {
     let blocked = (0..n).filter(|&i| pending[i] != 0).map(|i| i + 1).collect();
     Ok((order, blocked))
 }
+
+
+pub const MAX_FK_VIOLATIONS: usize = 100_000;
+pub const MAX_FK_CHECK_ROWS: usize = 100_000;
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct ForeignKeyViolation {
+    pub child: usize,
+    pub parent: usize,
+    pub constraint: i64,
+    pub count: usize,
+}
+
+/// Check declared foreign keys in ordinary tables of a trusted offline snapshot.
+/// Row identifiers and raw table names never leave this function.
+pub fn check_foreign_keys(path: &Path) -> io::Result<Vec<ForeignKeyViolation>> {
+    let conn = open_snapshot(path)?;
+    let tables = discover_connection(&conn)?;
+    let mut total_rows = 0usize;
+    let mut total_violations = 0usize;
+    let mut groups = std::collections::BTreeMap::<(usize, usize, i64), usize>::new();
+    for (i, table) in tables.iter().enumerate() {
+        let quoted = table.name.replace('"', "\"\"");
+        // Count only up to the remaining budget plus one before scanning constraints.
+        let remaining = MAX_FK_CHECK_ROWS - total_rows;
+        let sql = format!("SELECT count(*) FROM (SELECT 1 FROM main.\"{}\" LIMIT {})", quoted, remaining + 1);
+        let count: i64 = db(conn.query_row(&sql, [], |row| row.get(0)))?;
+        let count = usize::try_from(count).map_err(|_| invalid("invalid SQLite row count"))?;
+        if count > remaining { return Err(invalid("foreign key row budget exceeded")); }
+        total_rows += count;
+        let mut stmt = db(conn.prepare(
+            "SELECT \"table\", parent, fkid FROM pragma_foreign_key_check(?1, 'main') LIMIT ?2"))?;
+        let limit = (MAX_FK_VIOLATIONS - total_violations + 1) as i64;
+        let mut rows = db(stmt.query(rusqlite::params![table.name, limit]))?;
+        while let Some(row) = db(rows.next())? {
+            total_violations += 1;
+            if total_violations > MAX_FK_VIOLATIONS { return Err(invalid("foreign key violation limit exceeded")); }
+            let child_name: String = db(row.get(0))?;
+            let parent_name: String = db(row.get(1))?;
+            let constraint: i64 = db(row.get(2))?;
+            if !child_name.eq_ignore_ascii_case(&table.name) || constraint < 0 ||
+                parent_name.len() > MAX_NAME_BYTES {
+                return Err(invalid("invalid foreign key diagnostic"));
+            }
+            let parent = tables.iter().position(|t| t.name.eq_ignore_ascii_case(&parent_name))
+                .ok_or_else(|| invalid("foreign key parent is missing or unsupported"))? + 1;
+            *groups.entry((i+1, parent, constraint)).or_insert(0) += 1;
+        }
+    }
+    Ok(groups.into_iter().map(|((child,parent,constraint),count)| ForeignKeyViolation {
+        child,parent,constraint,count
+    }).collect())
+}

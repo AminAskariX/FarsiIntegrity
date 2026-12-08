@@ -26,3 +26,9 @@ Discovery lists ordinary main-schema tables, column counts, and optionally table
 `farsiintegrity plan-sqlite --db snapshot.db` returns deterministic parent-first table ordinals and a blocked list. Missing parents, cycles, self-references and their dependents are conservatively blocked. Exit 1 means blocked tables; 0 means no metadata blockers, not migration readiness. No SQL changes, row validation or transaction execution. Never use this output alone to authorize a migration.
 
 این فرمان ترتیب پیشنهادی جدول‌ها را بر اساس روابط اعلام‌شده نشان می‌دهد. چرخه‌ها، ارجاع به خود، والد ناموجود و وابستگان آن‌ها مسدود می‌شوند. خروج ۱ یعنی وجود مانع ساختاری؛ خروج صفر مجوز مهاجرت نیست. هیچ داده‌ای تغییر نمی‌کند.
+
+## Foreign-key data checks / اعتبارسنجی رکوردهای مرتبط
+
+`farsiintegrity check-fk-sqlite --db snapshot.db` runs SQLite's built-in foreign-key check over ordinary tables, grouping violations by child/parent ordinal and constraint ID. Composite and nullable keys follow SQLite semantics. No row IDs, table names or raw values are emitted. Global budgets: 100,000 rows and 100,000 violations. These limits are not execution-time limits; use trusted offline snapshots only. Missing or unsupported parents and SQLite errors produce exit 2 with no complete report. Exit 1 means violations; exit 0 means no violations reported, not full database integrity. No mutations or automatic repair.
+
+فرمان جدید رکوردهای دارای کلید خارجی ناسازگار را با قواعد خود SQLite بررسی می‌کند. خروجی تعداد موارد ناسازگار به تفکیک رابطه است، بدون شناسه رکورد یا داده خام. سقف سراسری صد هزار رکورد و صد هزار مورد ناسازگار است؛ این سقف تضمین زمان اجرا نیست. خطا با کد ۲ و بدون گزارش کامل، ناسازگاری با کد ۱ و نبود یافته با کد ۰ گزارش می‌شود. هیچ داده‌ای اصلاح یا حذف نمی‌شود.

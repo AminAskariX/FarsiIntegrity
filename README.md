@@ -44,3 +44,5 @@ See [explicit column policies](docs/SCHEMA.md).
 Read-only schema discovery and text audit for trusted offline SQLite backups. [SQLite guide](docs/SQLITE.md).
 
 `graph-sqlite --db snapshot.db` reports declared primary/foreign-key structure without names or row values.
+
+`check-fk-sqlite --db snapshot.db` reports aggregate foreign-key violations without row identifiers or values.

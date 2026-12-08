@@ -29,6 +29,7 @@ fn run() -> io::Result<bool> {
         if cmd == "discover-sqlite" && flag == "--db" { return discover_sqlite(path, false); }
         if cmd == "graph-sqlite" && flag == "--db" { return graph_sqlite(path); }
         if cmd == "plan-sqlite" && flag == "--db" { return plan_sqlite(path); }
+        if cmd == "check-fk-sqlite" && flag == "--db" { return check_fk_sqlite(path); }
     }
     if let [cmd, flag, path, names] = args.as_slice() {
         if cmd == "discover-sqlite" && flag == "--db" && names == "--names" { return discover_sqlite(path, true); }
@@ -56,7 +57,7 @@ fn run() -> io::Result<bool> {
     let json = match args.as_slice() {
         [cmd] if cmd == "audit" => false,
         [cmd, flag] if cmd == "audit" && flag == "--jsonl" => true,
-        _ => return Err(io::Error::new(io::ErrorKind::InvalidInput, "usage: farsiintegrity audit [--jsonl] | discover-sqlite --db PATH [--names] | plan-sqlite --db PATH | graph-sqlite --db PATH | audit-sqlite --db PATH --table NAME | audit-jsonl | discover-csv | candidates-csv --column N | audit-csv [--schema text,id,decimal?] (stdin)")),
+        _ => return Err(io::Error::new(io::ErrorKind::InvalidInput, "usage: farsiintegrity audit [--jsonl] | discover-sqlite --db PATH [--names] | check-fk-sqlite --db PATH | plan-sqlite --db PATH | graph-sqlite --db PATH | audit-sqlite --db PATH --table NAME | audit-jsonl | discover-csv | candidates-csv --column N | audit-csv [--schema text,id,decimal?] (stdin)")),
     };
     let stdin = io::stdin();
     let mut reader = stdin.lock();
@@ -91,6 +92,17 @@ fn discover_sqlite(path: &str, names: bool) -> io::Result<bool> {
     }
     out.flush()?;
     Ok(false)
+}
+
+fn check_fk_sqlite(path: &str) -> io::Result<bool> {
+    let violations = farsiintegrity::sqlite::check_foreign_keys(std::path::Path::new(path))?;
+    let mut out = io::BufWriter::new(io::stdout().lock());
+    for v in &violations {
+        writeln!(out, "{}", serde_json::json!({"schema_version":1,"code":"sqlite.foreign-key",
+            "child":v.child,"parent":v.parent,"constraint":v.constraint,"count":v.count}))?;
+    }
+    out.flush()?;
+    Ok(!violations.is_empty())
 }
 
 fn plan_sqlite(path: &str) -> io::Result<bool> {
