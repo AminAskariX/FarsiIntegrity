@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { parseReport, ReportError, MAX_BYTES, MAX_ROWS } from '../src/report.ts'
+import { parseReport, parsePlan, parseSimulation, ReportError, MAX_BYTES, MAX_ROWS } from '../src/report.ts'
 const bytes=(s:string)=>new TextEncoder().encode(s)
 const line=JSON.stringify({schema_version:1,line:1,byte_offset:2,code:'unicode.arabic-letter'})
 test('aggregates known private report rows',()=>{
@@ -23,4 +23,16 @@ test('enforces input bounds and UTF-8',()=>{
   assert.throws(()=>parseReport(new Uint8Array(MAX_BYTES+1),1),ReportError)
   assert.throws(()=>parseReport(new Uint8Array([255]),1),ReportError)
   assert.throws(()=>parseReport(bytes((line+'\n').repeat(MAX_ROWS+1)),1),ReportError)
+})
+
+test('validates dependency summaries and rejects inconsistent partitions',()=>{
+  const plan={schema_version:1,kind:'dependency_plan',metadata_only:true,order:[1],blocked:[2,3,4],cycles:[[2]],missing_parent:[3],blocked_dependents:[4]}
+  assert.deepEqual(parsePlan(bytes(JSON.stringify(plan)),1).cycles,[[2]])
+  for(const bad of [{...plan,order:[1,2]},{...plan,cycles:[[2,3],[3]]},{...plan,blocked_dependents:[]},{...plan,raw:'private'}])assert.throws(()=>parsePlan(bytes(JSON.stringify(bad)),1),ReportError)
+  assert.throws(()=>parsePlan(bytes(JSON.stringify(plan)),0),ReportError)
+})
+test('simulation validates limits and rollback status',()=>{
+  const s={schema_version:1,kind:'normalization_simulation',staging_only:true,scanned:10,text_rows:8,changed:2,collision_groups:1,rollback_verified:true}
+  assert.equal(parseSimulation(bytes(JSON.stringify(s)),1).changed,2)
+  for(const bad of [{...s,changed:9},{...s,rollback_verified:false},{...s,collision_groups:3},{...s,scanned:100001}])assert.throws(()=>parseSimulation(bytes(JSON.stringify(bad)),1),ReportError)
 })

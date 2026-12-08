@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { CODES, MAX_BYTES, parseReport, ReportError, type Code, type Report } from './report.ts'
+import { CODES, MAX_BYTES, parseReport, parsePlan, parseSimulation, ReportError, type Code, type Report, type Plan, type Simulation } from './report.ts'
 const lang = ref<'fa'|'en'>('fa')
 const theme = ref<'light'|'dark'>('dark')
 const exit = ref<number>(-1)
 const report = ref<Report|null>(null)
+const mode = ref<'findings'|'plan'|'simulation'>('findings')
+const plan = ref<Plan|null>(null)
+const simulation = ref<Simulation|null>(null)
 const error = ref('')
 const loading = ref(false)
 const filter = ref<Code|'all'>('all')
@@ -23,8 +26,8 @@ const visible = computed(()=>rows.value.slice((page.value-1)*25,page.value*25))
 const distribution = computed(()=>CODES.flatMap(code=>{const n=report.value?.counts[code]??0;return n?[{code,n}]:[]}).sort((a,b)=>b.n-a.n))
 watch([lang,theme],()=>{document.documentElement.lang=lang.value;document.documentElement.dir=lang.value==='fa'?'rtl':'ltr';document.documentElement.dataset.theme=theme.value},{immediate:true})
 watch(filter,()=>page.value=1)
-watch(exit,()=>clear())
-function clear(){generation++;loading.value=false;report.value=null;error.value='';filter.value='all';page.value=1;if(fileInput.value)fileInput.value.value=''}
+watch([exit,mode],()=>clear())
+function clear(){generation++;loading.value=false;report.value=null;plan.value=null;simulation.value=null;error.value='';filter.value='all';page.value=1;if(fileInput.value)fileInput.value.value=''}
 async function load(event:Event){
   const input=event.target as HTMLInputElement
   const file=input.files?.[0]
@@ -37,7 +40,9 @@ async function load(event:Event){
     if(file.size>MAX_BYTES)throw new ReportError('size')
     const bytes=new Uint8Array(await file.arrayBuffer())
     if(token!==generation)return
-    report.value=parseReport(bytes,exit.value)
+    if(mode.value==='plan')plan.value=parsePlan(bytes,exit.value)
+    else if(mode.value==='simulation')simulation.value=parseSimulation(bytes,exit.value)
+    else report.value=parseReport(bytes,exit.value)
   }catch(e){if(token===generation)error.value=e instanceof ReportError?e.reason:'read'}
   finally{if(token===generation)loading.value=false}
 }
@@ -51,6 +56,7 @@ async function load(event:Event){
     <main>
       <section class="hero"><div><p class="eyebrow">DATA QUALITY / WORKSPACE</p><h1>{{t.title}}</h1><p>{{t.intro}}</p></div><div class="hero-mark" aria-hidden="true"><span></span><span></span><span></span><b>✓</b></div></section>
       <section class="panel import"><div><h2>{{t.import}}</h2><p>{{t.help}}</p></div><div class="fields">
+        <label>{{lang==='fa'?'نوع گزارش':'Report type'}}<select v-model="mode" data-testid="mode"><option value="findings">{{lang==='fa'?'یافته‌های ممیزی':'Audit findings'}}</option><option value="plan">{{lang==='fa'?'برنامه وابستگی':'Dependency plan'}}</option><option value="simulation">{{lang==='fa'?'شبیه‌سازی تراکنش':'Transaction rehearsal'}}</option></select></label>
         <label>{{t.exit}}<select v-model.number="exit" data-testid="exit"><option :value="-1">—</option><option :value="0">0 · {{t.zero}}</option><option :value="1">1 · {{t.total}}</option><option :value="2">2 · Error</option></select></label>
         <label class="file">{{t.pick}}<input ref="fileInput" type="file" accept=".jsonl,.ndjson,.json,.txt" data-testid="file" :disabled="exit!==0&&exit!==1" @change="load"></label>
         <button class="secondary" @click="clear">{{t.clear}}</button>
@@ -59,6 +65,19 @@ async function load(event:Event){
         <div class="metrics"><article class="panel"><span>{{t.total}}</span><strong data-testid="total">{{number(report.total)}}</strong></article><article class="panel"><span>{{t.rules}}</span><strong>{{number(distribution.length)}}</strong></article><article class="panel"><span>{{t.records}}</span><strong>{{number(report.findings.length)}}</strong></article></div>
         <section class="panel"><h2>{{t.breakdown}}</h2><p v-if="!distribution.length">{{t.zero}}</p><div v-for="item in distribution" :key="item.code" class="bar-row"><code dir="ltr">{{item.code}}</code><progress :max="report.total" :value="item.n"></progress><span>{{number(item.n)}}</span></div></section>
         <section class="panel"><div class="section-head"><h2>{{t.detail}}</h2><select v-model="filter" :aria-label="t.code"><option value="all">{{t.all}}</option><option v-for="item in distribution" :key="item.code" :value="item.code">{{item.code}}</option></select></div><div class="table-wrap"><table><thead><tr><th>{{t.code}}</th><th>{{t.record}}</th><th>{{t.column}}</th><th>{{t.offset}}</th><th>{{t.count}}</th></tr></thead><tbody><tr v-for="(row,i) in visible" :key="i"><td><code dir="ltr">{{row.code}}</code></td><td>{{number(row.record)}}</td><td>{{row.column===undefined?'—':number(row.column)}}</td><td>{{row.offset===undefined?'—':number(row.offset)}}</td><td>{{number(row.count)}}</td></tr></tbody></table></div><div class="pagination"><button :disabled="page===1" @click="page--">{{t.prev}}</button><span>{{number(page)}} / {{number(pages)}}</span><button :disabled="page===pages" @click="page++">{{t.next}}</button></div></section>
+      </template>
+      <template v-else-if="plan">
+        <section class="panel"><h2>{{lang==='fa'?'پیش‌نمایش ترتیب مهاجرت':'Migration order preview'}}</h2><p>{{lang==='fa'?'فقط فراداده؛ مجوز اجرای مهاجرت نیست.':'Metadata only; not authorization to migrate.'}}</p>
+          <div class="plan-grid"><article><h3>{{lang==='fa'?'ترتیب پیشنهادی':'Suggested order'}}</h3><ol data-testid="plan-order"><li v-for="id in plan.order" :key="id">{{lang==='fa'?'جدول':'Table'}} {{number(id)}}</li></ol></article>
+          <article><h3>{{lang==='fa'?'جدول‌های مسدود':'Blocked tables'}} · {{number(plan.blocked.length)}}</h3><p v-if="!plan.blocked.length">—</p><ul data-testid="plan-blocked"><li v-for="id in plan.blocked" :key="id">{{lang==='fa'?'جدول':'Table'}} {{number(id)}}</li></ul></article></div>
+          <div class="plan-grid"><article><h3>{{lang==='fa'?'حلقه‌های وابستگی':'Dependency cycles'}}</h3><p v-for="(group,i) in plan.cycles" :key="i">{{group.map(number).join(' ↔ ')}}</p></article><article><h3>{{lang==='fa'?'والد ناموجود':'Missing parent'}}</h3><p>{{plan.missing_parent.map(number).join(' · ')||'—'}}</p><h3>{{lang==='fa'?'وابستگان مسدود':'Blocked dependents'}}</h3><p>{{plan.blocked_dependents.map(number).join(' · ')||'—'}}</p></article></div>
+        </section>
+      </template>
+      <template v-else-if="simulation">
+        <section class="panel"><h2>{{lang==='fa'?'نتیجه شبیه‌سازی تراکنش':'Transaction rehearsal result'}}</h2><p>{{lang==='fa'?'فقط محیط موقت؛ محدودیت‌های منبع بازسازی نشده‌اند.':'Staging only; source constraints are not replicated.'}}</p>
+          <div class="plan-grid"><article v-for="item in [{label:lang==='fa'?'رکورد بررسی‌شده':'Rows scanned',n:simulation.scanned},{label:lang==='fa'?'رکورد متنی':'Text rows',n:simulation.text_rows},{label:lang==='fa'?'تغییر پیشنهادی':'Proposed changes',n:simulation.changed},{label:lang==='fa'?'گروه برخورد':'Collision groups',n:simulation.collision_groups}]" :key="item.label"><span>{{item.label}}</span><h3>{{number(item.n)}}</h3></article></div>
+          <p data-testid="rollback">{{lang==='fa'?'بازگشت در محیط موقت: تأییدشده در گزارش':'Staging rollback: verified in report'}}</p>
+        </section>
       </template>
       <section v-else class="panel empty"><div class="empty-icon" aria-hidden="true">◎</div><h2>{{t.empty}}</h2><p>{{t.note}}</p></section>
     </main>

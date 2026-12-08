@@ -36,3 +36,5 @@
 - Commit CI-generated Cargo.lock verified identical across Linux, macOS and Windows archives; enforce locked tests and disable matrix fail-fast.
 
 - Add local bilingual Vue/TypeScript Studio report viewer, strict bounded parser, dark/light themes, filters, pagination, unit/browser tests and independent CI.
+
+- Fix Node strip-only TypeScript incompatibility; add Studio dependency plan and staging rehearsal summary views with parser/browser regressions.

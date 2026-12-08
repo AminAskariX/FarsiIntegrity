@@ -23,3 +23,16 @@ test('rejects private unknown fields on mobile',async({page})=>{
   await expect(page.getByRole('alert')).toHaveText('Unsupported report structure.')
   await expect(page.locator('body')).not.toContainText('PRIVATE_TEST')
 })
+
+test('renders plan and rehearsal modes with safe summaries',async({page})=>{
+  await page.goto('/')
+  await page.getByLabel('Switch language').click()
+  await page.getByTestId('mode').selectOption('plan')
+  await page.getByTestId('exit').selectOption('1')
+  await page.getByTestId('file').setInputFiles({name:'plan.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({schema_version:1,kind:'dependency_plan',metadata_only:true,order:[1],blocked:[2],cycles:[[2]],missing_parent:[],blocked_dependents:[]}))})
+  await expect(page.getByTestId('plan-order')).toContainText('Table 1')
+  await expect(page.getByTestId('plan-blocked')).toContainText('Table 2')
+  await page.getByTestId('mode').selectOption('simulation')
+  await page.getByTestId('file').setInputFiles({name:'simulation.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({schema_version:1,kind:'normalization_simulation',staging_only:true,scanned:5,text_rows:4,changed:1,collision_groups:0,rollback_verified:true}))})
+  await expect(page.getByTestId('rollback')).toContainText('verified in report')
+})
