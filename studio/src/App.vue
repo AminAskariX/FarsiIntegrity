@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { CODES, MAX_BYTES, parseReport, parsePlan, parseSimulation, ReportError, type Code, type Report, type Plan, type Simulation } from './report.ts'
 import CandidateReview from './CandidateReview.vue'
 import RuleBuilder from './RuleBuilder.vue'
+import LocalAudit from './LocalAudit.vue'
 import { parseCandidates, type Candidates } from './candidates.ts'
 const candidates = ref<Candidates|null>(null)
 const candidateDigest = ref('')
@@ -20,8 +21,8 @@ const page = ref(1)
 const fileInput = ref<HTMLInputElement|null>(null)
 let generation = 0
 const copy = {
-  fa: { title:'مرکز سلامت داده', intro:'تحلیل محلی گزارش‌های ممیزی فارسی، بدون ارسال داده به سرور.', local:'محلی · فقط‌خواندنی', import:'ورود گزارش JSONL', exit:'کد خروج ممیزی را مشخص کنید', pick:'انتخاب فایل گزارش', clear:'پاک کردن نشست', empty:'گزارشی بارگذاری نشده است', help:'گزارش معتبر CLI را وارد کنید. خروج ۲ یعنی گزارش ناقص و غیرقابل اعتماد.', total:'مجموع یافته‌ها', rules:'قوانین فعال', records:'ردیف‌های گزارش', breakdown:'توزیع یافته‌ها', detail:'جزئیات گزارش', all:'همه قوانین', code:'شناسه قانون', record:'رکورد / جدول', column:'ستون / موقعیت', count:'تعداد', offset:'بایت', prev:'قبلی', next:'بعدی', zero:'بدون یافته', loading:'در حال پردازش', size:'فایل بزرگ‌تر از ۸ MiB است.', encoding:'کدگذاری UTF-8 معتبر نیست.', format:'ساختار گزارش پشتیبانی نمی‌شود.', limit:'سقف تعداد ردیف یا اندازه سطر رد شده است.', status:'کد خروج نامعتبر یا ناسازگار با گزارش است.', read:'خواندن فایل ناموفق بود.', note:'این نسخه مشاهده‌گر گزارش است، نه مجری مهاجرت.' },
-  en: { title:'Data integrity workspace', intro:'Inspect Persian data audit reports locally. Nothing is uploaded.', local:'Local · Read-only', import:'Import JSONL report', exit:'Confirm CLI exit code', pick:'Choose report file', clear:'Clear session', empty:'No report loaded', help:'Import a completed CLI report. Exit 2 means incomplete and untrusted output.', total:'Total findings', rules:'Triggered rules', records:'Report rows', breakdown:'Finding distribution', detail:'Report details', all:'All rules', code:'Rule ID', record:'Record / table', column:'Column / position', count:'Count', offset:'Byte', prev:'Previous', next:'Next', zero:'No findings', loading:'Processing', size:'File exceeds 8 MiB.', encoding:'Invalid UTF-8.', format:'Unsupported report structure.', limit:'Report row or line limit exceeded.', status:'Exit code is invalid or inconsistent with the report.', read:'Could not read the file.', note:'This preview is a report viewer, not a migration executor.' }
+  fa: { title:'مرکز سلامت داده', intro:'تحلیل محلی گزارش‌های ممیزی فارسی، بدون ارسال داده به سرور خارجی.', local:'محلی · فقط‌خواندنی', import:'ورود گزارش JSONL', exit:'کد خروج ممیزی را مشخص کنید', pick:'انتخاب فایل گزارش', clear:'پاک کردن نشست', empty:'گزارشی بارگذاری نشده است', help:'گزارش معتبر CLI را وارد کنید. خروج ۲ یعنی گزارش ناقص و غیرقابل اعتماد.', total:'مجموع یافته‌ها', rules:'قوانین فعال', records:'ردیف‌های گزارش', breakdown:'توزیع یافته‌ها', detail:'جزئیات گزارش', all:'همه قوانین', code:'شناسه قانون', record:'رکورد / جدول', column:'ستون / موقعیت', count:'تعداد', offset:'بایت', prev:'قبلی', next:'بعدی', zero:'بدون یافته', loading:'در حال پردازش', size:'فایل بزرگ‌تر از ۸ MiB است.', encoding:'کدگذاری UTF-8 معتبر نیست.', format:'ساختار گزارش پشتیبانی نمی‌شود.', limit:'سقف تعداد ردیف یا اندازه سطر رد شده است.', status:'کد خروج نامعتبر یا ناسازگار با گزارش است.', read:'خواندن فایل ناموفق بود.', note:'این نسخه مشاهده‌گر گزارش است، نه مجری مهاجرت.' },
+  en: { title:'Data integrity workspace', intro:'Inspect Persian data audit reports locally. No external uploads.', local:'Local · Read-only', import:'Import JSONL report', exit:'Confirm CLI exit code', pick:'Choose report file', clear:'Clear session', empty:'No report loaded', help:'Import a completed CLI report. Exit 2 means incomplete and untrusted output.', total:'Total findings', rules:'Triggered rules', records:'Report rows', breakdown:'Finding distribution', detail:'Report details', all:'All rules', code:'Rule ID', record:'Record / table', column:'Column / position', count:'Count', offset:'Byte', prev:'Previous', next:'Next', zero:'No findings', loading:'Processing', size:'File exceeds 8 MiB.', encoding:'Invalid UTF-8.', format:'Unsupported report structure.', limit:'Report row or line limit exceeded.', status:'Exit code is invalid or inconsistent with the report.', read:'Could not read the file.', note:'This preview is a report viewer, not a migration executor.' }
 }
 const t = computed(()=>copy[lang.value])
 const number = (n:number) => new Intl.NumberFormat(lang.value==='fa'?'fa-IR':'en-US').format(n)
@@ -93,6 +94,7 @@ async function load(event:Event){
       <CandidateReview v-else-if="candidates" :key="generation" :report="candidates" :digest="candidateDigest" :lang="lang"/>
       <section v-else class="panel empty"><div class="empty-icon" aria-hidden="true">◎</div><h2>{{t.empty}}</h2><p>{{t.note}}</p></section>
       <RuleBuilder :key="generation" :lang="lang"/>
+      <LocalAudit :key="generation" :lang="lang"/>
     </main>
     <footer><span>م. امین عسکری | AminAskariX.ir</span><span>PERSIAN ROOTS. DIGITAL FUTURE.</span></footer>
   </div>

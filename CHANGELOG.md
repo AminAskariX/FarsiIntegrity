@@ -44,3 +44,5 @@
 - Add bilingual positional CSV rule builder with strict CLI argument serialization and browser tests; prepare locked npm install and public lockfile transfer.
 
 - Commit verified Studio npm lockfile and require npm ci; remove temporary public lock transfer step.
+
+- Add bounded loopback-only Studio bridge for fixed read-only Rust text/CSV/JSONL audit commands with real binary integration and browser tests.
