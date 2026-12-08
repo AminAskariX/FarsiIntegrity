@@ -39,3 +39,6 @@ See [explicit column policies](docs/SCHEMA.md).
 
 ## Development builds
 [CI artifacts](https://github.com/AminAskariX/FarsiIntegrity/actions) · [Release engineering](docs/RELEASE.md). Temporary packages are not stable releases.
+
+### SQLite snapshots
+Read-only schema discovery and text audit for trusted offline SQLite backups. [SQLite guide](docs/SQLITE.md).

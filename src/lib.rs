@@ -63,3 +63,5 @@ pub mod rules;
 pub mod jsonl;
 
 pub mod candidates;
+
+pub mod sqlite;

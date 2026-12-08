@@ -25,6 +25,15 @@ fn run() -> io::Result<bool> {
         writeln!(io::stdout().lock(), "farsiintegrity {}", env!("CARGO_PKG_VERSION"))?;
         return Ok(false);
     }
+    if let [cmd, flag, path] = args.as_slice() {
+        if cmd == "discover-sqlite" && flag == "--db" { return discover_sqlite(path, false); }
+    }
+    if let [cmd, flag, path, names] = args.as_slice() {
+        if cmd == "discover-sqlite" && flag == "--db" && names == "--names" { return discover_sqlite(path, true); }
+    }
+    if let [cmd, flag, path, table_flag, table] = args.as_slice() {
+        if cmd == "audit-sqlite" && flag == "--db" && table_flag == "--table" { return audit_sqlite(path, table); }
+    }
     if args.as_slice() == ["audit-jsonl"] { return audit_jsonl(); }
     if args.as_slice() == ["discover-csv"] { return discover_csv(); }
     if args.as_slice() == ["audit-csv"] { return audit_csv(None); }
@@ -45,7 +54,7 @@ fn run() -> io::Result<bool> {
     let json = match args.as_slice() {
         [cmd] if cmd == "audit" => false,
         [cmd, flag] if cmd == "audit" && flag == "--jsonl" => true,
-        _ => return Err(io::Error::new(io::ErrorKind::InvalidInput, "usage: farsiintegrity audit [--jsonl] | audit-jsonl | discover-csv | candidates-csv --column N | audit-csv [--schema text,id,decimal?] (stdin)")),
+        _ => return Err(io::Error::new(io::ErrorKind::InvalidInput, "usage: farsiintegrity audit [--jsonl] | discover-sqlite --db PATH [--names] | audit-sqlite --db PATH --table NAME | audit-jsonl | discover-csv | candidates-csv --column N | audit-csv [--schema text,id,decimal?] (stdin)")),
     };
     let stdin = io::stdin();
     let mut reader = stdin.lock();
@@ -70,6 +79,28 @@ fn run() -> io::Result<bool> {
     out.flush()?;
     Ok(found)
 }
+fn discover_sqlite(path: &str, names: bool) -> io::Result<bool> {
+    let tables = farsiintegrity::sqlite::discover(std::path::Path::new(path))?;
+    let mut out = io::BufWriter::new(io::stdout().lock());
+    for (i, table) in tables.iter().enumerate() {
+        let mut report = serde_json::json!({"schema_version":1,"table":i+1,"columns":table.columns});
+        if names { report["name"] = serde_json::json!(&table.name); }
+        writeln!(out, "{}", report)?;
+    }
+    out.flush()?;
+    Ok(false)
+}
+
+fn audit_sqlite(path: &str, table: &str) -> io::Result<bool> {
+    let mut out = io::BufWriter::new(io::stdout().lock());
+    let found = farsiintegrity::sqlite::audit_table(std::path::Path::new(path), table, |record, column, finding| {
+        writeln!(out, "{{\"schema_version\":1,\"record\":{},\"column\":{},\"byte_offset\":{},\"code\":\"{}\"}}",
+            record, column, finding.byte_offset, finding.code)
+    })?;
+    out.flush()?;
+    Ok(found)
+}
+
 fn audit_jsonl() -> io::Result<bool> {
     let mut reader = io::stdin().lock();
     let mut out = io::BufWriter::new(io::stdout().lock());

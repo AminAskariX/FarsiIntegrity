@@ -1,0 +1,66 @@
+use rusqlite::Connection;
+use std::path::PathBuf;
+use std::process::Command;
+use std::sync::atomic::{AtomicUsize, Ordering};
+
+struct Fixture(PathBuf);
+impl Fixture {
+    fn new() -> Self {
+        static NEXT: AtomicUsize = AtomicUsize::new(0);
+        let dir = std::env::temp_dir().join(format!("farsiintegrity-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
+        std::fs::create_dir(&dir).unwrap();
+        Self(dir)
+    }
+    fn path(&self) -> PathBuf { self.0.join("snapshot.db") }
+}
+impl Drop for Fixture {
+    fn drop(&mut self) { let _ = std::fs::remove_dir_all(&self.0); }
+}
+
+#[test]
+fn offline_audit_is_private_and_source_unchanged() {
+    let fixture = Fixture::new();
+    let path = fixture.path();
+    {
+        let conn = Connection::open(&path).unwrap();
+        conn.execute_batch("CREATE TABLE \"customer\"\"data\" (id TEXT, name TEXT); CREATE VIEW exposed AS SELECT * FROM \"customer\"\"data\";").unwrap();
+        conn.execute("INSERT INTO \"customer\"\"data\" VALUES (?1,?2)", ["۰۰۱", "علي-private"]).unwrap();
+    }
+    let before = std::fs::read(&path).unwrap();
+    let discover = Command::new(env!("CARGO_BIN_EXE_farsiintegrity")).args(["discover-sqlite","--db"]).arg(&path).output().unwrap();
+    assert!(discover.status.success());
+    let profile = String::from_utf8(discover.stdout).unwrap();
+    assert_eq!(profile.lines().count(), 1);
+    assert!(!profile.contains("customer"));
+    let named = Command::new(env!("CARGO_BIN_EXE_farsiintegrity")).args(["discover-sqlite","--db"]).arg(&path).arg("--names").output().unwrap();
+    let row: serde_json::Value = serde_json::from_slice(&named.stdout).unwrap();
+    assert_eq!(row["name"], "customer\"data");
+    let audit = Command::new(env!("CARGO_BIN_EXE_farsiintegrity")).args(["audit-sqlite","--db"]).arg(&path).args(["--table","customer\"data"]).output().unwrap();
+    assert_eq!(audit.status.code(), Some(1));
+    let report = String::from_utf8(audit.stdout).unwrap();
+    let finding: serde_json::Value = serde_json::from_str(report.trim()).unwrap();
+    assert_eq!(finding["column"], 2);
+    assert_eq!(finding["code"], "unicode.arabic-letter");
+    assert!(!report.contains("private"));
+    for table in ["exposed", "customer\"data\"; DROP TABLE exposed;--"] {
+        let bad = Command::new(env!("CARGO_BIN_EXE_farsiintegrity")).args(["audit-sqlite","--db"]).arg(&path).args(["--table",table]).output().unwrap();
+        assert_eq!(bad.status.code(), Some(2));
+        assert!(bad.stdout.is_empty());
+    }
+    assert_eq!(std::fs::read(&path).unwrap(), before);
+}
+#[test]
+fn rejects_missing_and_sidecar_snapshots() {
+    let fixture = Fixture::new();
+    let path = fixture.path();
+    assert!(farsiintegrity::sqlite::discover(&path).is_err());
+    assert!(!path.exists());
+    {
+        let conn = Connection::open(&path).unwrap();
+        conn.execute_batch("CREATE TABLE t(x);").unwrap();
+    }
+    let mut sidecar = path.as_os_str().to_os_string();
+    sidecar.push("-wal");
+    std::fs::write(&sidecar, b"synthetic").unwrap();
+    assert!(farsiintegrity::sqlite::discover(&path).is_err());
+}

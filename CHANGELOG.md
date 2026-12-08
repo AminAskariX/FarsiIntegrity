@@ -20,3 +20,5 @@
 - Added bounded exact normalized candidate grouping for explicit CSV columns; coordinate-only results, no merging.
 
 - Added cross-platform development archive pipeline, checksums, packaging tests and project banner.
+
+- Added read-only discovery and text audit of standalone SQLite snapshots with private findings and integration tests.
