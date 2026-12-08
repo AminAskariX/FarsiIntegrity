@@ -68,3 +68,5 @@
 - Add opt-in named, read-only SQL column discovery for PostgreSQL and MySQL.
 
 - Add offline anonymous SQL column metadata inspection to bilingual Studio, with strict parser and pagination regressions.
+
+- Add strict local read-only SQL source profiles and include SQL column/profile guides in host packages.
