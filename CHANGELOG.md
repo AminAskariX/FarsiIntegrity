@@ -60,3 +60,5 @@
 - Add bounded PostgreSQL text-column adapter with read-only transaction, restricted identifiers, redacted reports and real database CI fixture.
 
 - Add restricted MySQL 8.4 InnoDB adapter and database fixture CI; share bounded Rust text-report conversion across SQL adapters.
+
+- Preserve executable aliases for PostgreSQL client dispatch; exercise MySQL 8.4 client directly in its fixture container without installing conflicting host server packages.

@@ -51,4 +51,5 @@ jobs:
           PGUSER: fi_reader
           PGPASSWORD: reader-fixture-only
           FI_PSQL: /usr/bin/psql
+          FI_SYNTHETIC_FIXTURE: '1'
         run: python scripts/test_postgres_adapter.py

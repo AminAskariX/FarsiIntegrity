@@ -16,10 +16,10 @@ BINARY=ROOT/"target"/"debug"/"farsiintegrity"
 # Production adapters continue to discard raw client errors.
 def fixture_diagnostics(run):
     def invoke(*args, **kwargs):
-        if kwargs.get("stderr")==subprocess.DEVNULL:
+        if os.environ.get("FI_SYNTHETIC_FIXTURE")=="1" and kwargs.get("stderr")==subprocess.DEVNULL:
             kwargs["stderr"]=subprocess.PIPE
         result=run(*args, **kwargs)
-        if result.returncode != 0 and isinstance(result.stderr,bytes) and result.stderr:
+        if os.environ.get("FI_SYNTHETIC_FIXTURE")=="1" and result.returncode != 0 and isinstance(result.stderr,bytes) and result.stderr:
             print("Synthetic fixture diagnostic:",result.stderr.decode("utf-8",errors="replace")[:2000],file=sys.stderr)
         return result
     return invoke

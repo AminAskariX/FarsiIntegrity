@@ -4,6 +4,8 @@ from pathlib import Path
 import subprocess
 import sys
 import unittest
+import tempfile
+from db_audit import client
 from unittest.mock import patch
 from postgres_adapter import audit, discover, identifier, InvalidSource, query
 
@@ -15,10 +17,10 @@ BINARY=ROOT/"target"/"debug"/"farsiintegrity"
 # Production adapters continue to discard raw client errors.
 def fixture_diagnostics(run):
     def invoke(*args, **kwargs):
-        if kwargs.get("stderr")==subprocess.DEVNULL:
+        if os.environ.get("FI_SYNTHETIC_FIXTURE")=="1" and kwargs.get("stderr")==subprocess.DEVNULL:
             kwargs["stderr"]=subprocess.PIPE
         result=run(*args, **kwargs)
-        if result.returncode != 0 and isinstance(result.stderr,bytes) and result.stderr:
+        if os.environ.get("FI_SYNTHETIC_FIXTURE")=="1" and result.returncode != 0 and isinstance(result.stderr,bytes) and result.stderr:
             print("Synthetic fixture diagnostic:",result.stderr.decode("utf-8",errors="replace")[:2000],file=sys.stderr)
         return result
     return invoke
@@ -35,6 +37,15 @@ class PostgreSQLTests(unittest.TestCase):
             self.assertEqual(result[0]["code"],"unicode.arabic-letter")
             self.assertNotIn("private",json.dumps(result))
             self.assertEqual(query(PSQL,"SELECT json_build_object('n',count(*)) FROM fixture.customers WHERE name='علي-private';"),[{"n":1}])
+    def test_client_preserves_symlink_basename(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            original=Path(tmp)/"wrapper"
+            original.write_text("fixture",encoding="utf-8")
+            alias=Path(tmp)/"psql"
+            alias.symlink_to(original)
+            self.assertEqual(client(alias),str(alias))
+            self.assertTrue(Path(client(alias)).is_file())
+
     def test_reject_unsupported_sources_and_limits(self):
         for table,column in [("customer_view","name"),("customers","id"),("large","name"),("oversize","name"),("customers; DROP TABLE x","name")]:
             with self.assertRaises(InvalidSource):

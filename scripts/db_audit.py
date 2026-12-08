@@ -16,7 +16,9 @@ def require(condition):
         raise InvalidSource("invalid or unsupported source or limit exceeded")
 
 def client(path):
-    path = Path(path).resolve(strict=True)
+    # Preserve the executable basename: Debian pg_wrapper dispatches on argv[0].
+    # The explicitly selected client and any symlink target must be trusted.
+    path = Path(path).absolute()
     require(path.is_file())
     return str(path)
 
