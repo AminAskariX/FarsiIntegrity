@@ -4,6 +4,8 @@ import os
 from pathlib import Path
 import threading
 import unittest
+from unittest.mock import patch
+from bounded_process import ProcessLimitError
 from studio_bridge import make_server, MAX_INPUT
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -60,6 +62,15 @@ class BridgeTests(unittest.TestCase):
         self.assertEqual(self.request("POST", "/api/audit/text", b"x", headers)[0], 400)
         status, body = self.request("GET", "/api/health")
         self.assertEqual((status, json.loads(body)), (200, {"bridge_version":1,"read_only":True}))
+
+    def test_bridge_output_limit_and_recovery(self):
+        with patch("studio_bridge.MAX_OUTPUT", 1):
+            self.assertEqual(self.request("POST", "/api/audit/text", "علي".encode(), self.headers()),
+                             (422, b'{"error":"local request rejected"}'))
+        with patch("studio_bridge.run_bounded", side_effect=ProcessLimitError("private diagnostic")):
+            self.assertEqual(self.request("POST", "/api/audit/text", b"x", self.headers()),
+                             (422, b'{"error":"local request rejected"}'))
+        self.assertEqual(self.request("POST", "/api/audit/text", b"clean", self.headers())[0], 200)
 
     def test_reject_cross_origin_and_unknown_operation(self):
         for headers in [{}, dict(self.headers(), Origin="https://example.com"), dict(self.headers(), Host="evil.test")]:

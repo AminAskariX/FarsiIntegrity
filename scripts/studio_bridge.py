@@ -4,7 +4,7 @@ import json
 import mimetypes
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
-import subprocess
+from bounded_process import run_bounded, ProcessLimitError
 
 MAX_INPUT = 64 * 1024
 MAX_OUTPUT = 8 * 1024 * 1024
@@ -107,15 +107,12 @@ def make_server(port, binary, dist):
                 body = self.rfile.read(length)
                 if len(body) != length:
                     return self.reject(400)
-                # Fixed read-only commands and bounded input constrain output.
-                # Reject an oversized report; the child is still buffered in RAM.
-                result = subprocess.run([str(binary), *command], input=body,
-                    stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=15, check=False,
-                    cwd=dist, shell=False)
-                if result.returncode not in (0, 1) or len(result.stdout) > MAX_OUTPUT:
+                result = run_bounded([str(binary), *command], input=body,
+                    max_output=MAX_OUTPUT, timeout=15, cwd=dist)
+                if result.returncode not in (0, 1):
                     return self.reject(422)
                 report = result.stdout.decode("utf-8", errors="strict")
-            except (OSError, UnicodeError, subprocess.TimeoutExpired):
+            except (OSError, UnicodeError, ProcessLimitError):
                 return self.reject(422)
             self.reply(200, json.dumps({"exit": result.returncode, "report": report},
                                       ensure_ascii=True).encode("ascii"))

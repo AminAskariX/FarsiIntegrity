@@ -1,4 +1,6 @@
 # Changelog
+
+- Studio bridge now enforces streaming subprocess output limits and redacts process errors; regression coverage added.
 ## Unreleased
 - Initial Unicode audit library and read-only stdin CLI.
 - Explicit digit policies, byte offsets and diagnostic codes.

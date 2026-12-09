@@ -13,7 +13,7 @@ class Result:
     returncode: int
     stdout: bytes
 
-def run_bounded(args, *, input, max_output, timeout, env=None):
+def run_bounded(args, *, input, max_output, timeout, env=None, cwd=None):
     if not isinstance(input, bytes) or type(max_output) is not int or max_output < 0 or not 0 < timeout <= 300:
         raise ProcessLimitError("invalid process limits")
     output = bytearray()
@@ -21,7 +21,7 @@ def run_bounded(args, *, input, max_output, timeout, env=None):
     deadline = time.monotonic() + timeout
     try:
         proc = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                stderr=subprocess.DEVNULL, env=env, shell=False, bufsize=0)
+                                stderr=subprocess.DEVNULL, env=env, cwd=cwd, shell=False, bufsize=0)
     except (OSError, ValueError, TypeError):
         raise ProcessLimitError("process could not start") from None
     def read():
