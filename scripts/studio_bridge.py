@@ -1,17 +1,37 @@
 """Loopback-only, bounded read-only bridge to a trusted local Rust binary."""
 import argparse
 import json
+import io
+from time import monotonic as header_clock
 import threading
 import mimetypes
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from bounded_process import run_bounded, ProcessLimitError
 
+MAX_HEADER_TIME = 10
 MAX_CONNECTIONS = 4
 MAX_INPUT = 64 * 1024
 MAX_OUTPUT = 8 * 1024 * 1024
 MAX_RESPONSE = 8 * 1024 * 1024
 POLICIES = frozenset(("text", "id", "integer", "decimal", "mobile", "rial", "toman", "jalali"))
+
+class DeadlineReader(io.RawIOBase):
+    """Bound aggregate header receive time, including trickle clients."""
+    def __init__(self, sock):
+        self.sock = sock
+        self.deadline = header_clock() + MAX_HEADER_TIME
+
+    def readable(self):
+        return True
+
+    def readinto(self, buffer):
+        if self.deadline is not None:
+            remaining = self.deadline - header_clock()
+            if remaining <= 0:
+                raise TimeoutError("header deadline")
+            self.sock.settimeout(remaining)
+        return self.sock.recv_into(buffer)
 
 def typed_command(spec):
     if not spec or len(spec) > 1024:
@@ -44,7 +64,16 @@ def make_server(port, binary, dist):
         def setup(self):
             super().setup()
             self.connection.settimeout(10)
+            self.rfile.close()
+            self.header_reader = DeadlineReader(self.connection)
+            self.rfile = io.BufferedReader(self.header_reader)
             self.close_connection = True
+
+        def parse_request(self):
+            accepted = super().parse_request()
+            self.header_reader.deadline = None
+            self.connection.settimeout(10)
+            return accepted
 
         def log_message(self, *_):
             pass  # No URL, filename, report or source logging.

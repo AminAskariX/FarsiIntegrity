@@ -131,3 +131,6 @@ Base HEAD: ec8993822f15f2939bf7120cf99af1595b5d906c. Open PR search empty; branc
 
 ## Bounded Studio concurrency — 2026-12-09
 Base HEAD: 4a83539ee66dd8e7aed803a10722226b3c7c86cd. Branch pagination exhausted: main only; no open PRs returned. All four base push workflows succeeded (Rust, Studio, PostgreSQL, MySQL). Added bounded threaded connection handling and slow-client health regression; new tests authored, execution pending CI. Excess connections close without HTTP response; header deadline and local authentication remain open. Next: verify CI, enforce header deadline and secure source selection. No stable release.
+
+## Aggregate Studio header deadline — 2026-12-09
+Base HEAD: 37eb5bf51322d65727e6c5992a0f51d42f60cafc. Bound header socket reads using a monotonic deadline and buffered raw reader; preserve buffered body bytes and reset timeout after parsing. Added real socket trickle regression and health recovery. Tests authored, execution pending CI; local process authentication remains open. Next: verify CI and implement authenticated local session.

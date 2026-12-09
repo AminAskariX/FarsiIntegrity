@@ -2,6 +2,7 @@ import http.client
 import json
 import os
 import socket
+import time
 from pathlib import Path
 import threading
 import unittest
@@ -95,6 +96,16 @@ class BridgeTests(unittest.TestCase):
                 response.read()
             finally:
                 conn.close()
+
+    def test_total_header_deadline_and_recovery(self):
+        with patch("studio_bridge.MAX_HEADER_TIME", 0.3):
+            with socket.create_connection(("127.0.0.1", self.server.server_port), timeout=2) as slow:
+                slow.sendall(b"GET / HTTP/1.1\r\n")
+                time.sleep(0.15)
+                slow.sendall(b"X-Slow: ")
+                time.sleep(0.25)
+                self.assertEqual(slow.recv(1), b"")
+        self.assertEqual(self.request("GET", "/api/health")[0], 200)
 
     def test_empty_transfer_encoding_rejected(self):
         headers = dict(self.headers(), **{"Transfer-Encoding": ""})
