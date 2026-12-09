@@ -42,11 +42,13 @@ def make_server(port, binary, dist):
         def setup(self):
             super().setup()
             self.connection.settimeout(10)
+            self.close_connection = True
 
         def log_message(self, *_):
             pass  # No URL, filename, report or source logging.
 
         def reply(self, status, data, mime="application/json"):
+            self.close_connection = True
             self.send_response(status)
             self.send_header("Content-Type", mime)
             self.send_header("Content-Length", str(len(data)))
@@ -105,7 +107,21 @@ def make_server(port, binary, dist):
             if length > MAX_INPUT:
                 return self.reject(413)
             try:
-                body = self.rfile.read(length)
+                # A total body deadline prevents slow trickle uploads from holding the server.
+                import time
+                deadline = time.monotonic() + 10
+                chunks = bytearray()
+                while len(chunks) < length:
+                    remaining = deadline - time.monotonic()
+                    if remaining <= 0:
+                        return self.reject(408)
+                    self.connection.settimeout(remaining)
+                    chunk = self.rfile.read1(min(8192, length - len(chunks)))
+                    if not chunk:
+                        break
+                    chunks.extend(chunk)
+                self.connection.settimeout(10)
+                body = bytes(chunks)
                 if len(body) != length:
                     return self.reject(400)
                 result = run_bounded([str(binary), *command], input=body,
@@ -113,6 +129,8 @@ def make_server(port, binary, dist):
                 if result.returncode not in (0, 1):
                     return self.reject(422)
                 report = result.stdout.decode("utf-8", errors="strict")
+            except TimeoutError:
+                return self.reject(408)
             except (OSError, UnicodeError, ProcessLimitError):
                 return self.reject(422)
             response = json.dumps({"exit": result.returncode, "report": report},

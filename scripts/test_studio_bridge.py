@@ -78,6 +78,11 @@ class BridgeTests(unittest.TestCase):
                              (422, b'{"error":"local request rejected"}'))
         self.assertEqual(self.request("POST", "/api/audit/text", b"clean", self.headers())[0], 200)
 
+    def test_total_body_deadline_and_recovery(self):
+        with patch("time.monotonic", side_effect=[0, 11]):
+            self.assertEqual(self.request("POST", "/api/audit/text", b"x", self.headers())[0], 408)
+        self.assertEqual(self.request("POST", "/api/audit/text", b"clean", self.headers())[0], 200)
+
     def test_empty_transfer_encoding_rejected(self):
         headers = dict(self.headers(), **{"Transfer-Encoding": ""})
         self.assertEqual(self.request("POST", "/api/audit/text", b"x", headers)[0], 415)

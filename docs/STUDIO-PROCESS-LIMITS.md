@@ -7,3 +7,7 @@ The loopback bridge accepts at most 64 KiB of input and captures at most 8 MiB o
 طراحی و برنامه‌نویسی: م. امین عسکری | AminAskariX.ir
 
 سقف پاسخ نهایی JSON با کدگذاری UTF-8 نیز مستقل از خروجی خام، ۸ مِبی‌بایت است. هر هدر Transfer-Encoding حتی با مقدار خالی رد می‌شود. این محدودیت مانع تخصیص موقت حافظه برای سریال‌سازی نیست.
+
+Request bodies have a ten-second total read deadline; timeout returns HTTP 408. Header parsing still uses a socket inactivity timeout.
+
+مهلت کل دریافت بدنه درخواست ۱۰ ثانیه است؛ عبور از آن پاسخ ۴۰۸ دارد. مهلت خواندن هدر همچنان بر اساس عدم فعالیت سوکت است.
