@@ -72,6 +72,16 @@ class BridgeTests(unittest.TestCase):
                              (422, b'{"error":"local request rejected"}'))
         self.assertEqual(self.request("POST", "/api/audit/text", b"clean", self.headers())[0], 200)
 
+    def test_serialized_response_limit_and_recovery(self):
+        with patch("studio_bridge.MAX_RESPONSE", 24):
+            self.assertEqual(self.request("POST", "/api/audit/text", "علي".encode(), self.headers()),
+                             (422, b'{"error":"local request rejected"}'))
+        self.assertEqual(self.request("POST", "/api/audit/text", b"clean", self.headers())[0], 200)
+
+    def test_empty_transfer_encoding_rejected(self):
+        headers = dict(self.headers(), **{"Transfer-Encoding": ""})
+        self.assertEqual(self.request("POST", "/api/audit/text", b"x", headers)[0], 415)
+
     def test_reject_cross_origin_and_unknown_operation(self):
         for headers in [{}, dict(self.headers(), Origin="https://example.com"), dict(self.headers(), Host="evil.test")]:
             self.assertEqual(self.request("POST", "/api/audit/text", b"x", headers)[0], 403)

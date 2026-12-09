@@ -8,6 +8,7 @@ from bounded_process import run_bounded, ProcessLimitError
 
 MAX_INPUT = 64 * 1024
 MAX_OUTPUT = 8 * 1024 * 1024
+MAX_RESPONSE = 8 * 1024 * 1024
 POLICIES = frozenset(("text", "id", "integer", "decimal", "mobile", "rial", "toman", "jalali"))
 
 def typed_command(spec):
@@ -95,7 +96,7 @@ def make_server(port, binary, dist):
                 command = COMMANDS[self.path]
             else:
                 return self.reject(404)
-            if self.headers.get("Transfer-Encoding") or self.headers.get_all("Content-Type") != ["application/octet-stream"]:
+            if self.headers.get_all("Transfer-Encoding") is not None or self.headers.get_all("Content-Type") != ["application/octet-stream"]:
                 return self.reject(415)
             lengths = self.headers.get_all("Content-Length") or []
             if len(lengths) != 1 or not lengths[0].isascii() or not lengths[0].isdigit() or len(lengths[0]) > 7:
@@ -114,8 +115,11 @@ def make_server(port, binary, dist):
                 report = result.stdout.decode("utf-8", errors="strict")
             except (OSError, UnicodeError, ProcessLimitError):
                 return self.reject(422)
-            self.reply(200, json.dumps({"exit": result.returncode, "report": report},
-                                      ensure_ascii=True).encode("ascii"))
+            response = json.dumps({"exit": result.returncode, "report": report},
+                                  ensure_ascii=False).encode("utf-8")
+            if len(response) > MAX_RESPONSE:
+                return self.reject(422)
+            self.reply(200, response)
 
     class QuietServer(HTTPServer):
         def handle_error(self, request, client_address):
