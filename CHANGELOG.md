@@ -2,6 +2,7 @@
 
 - Studio bridge now enforces streaming subprocess output limits and redacts process errors; regression coverage added.
 ## Unreleased
+- Bound Studio concurrency to four connection handlers; add slow-client regression.
 - Bound total Studio request-body read time and close response connections.
 - Cap serialized Studio HTTP responses and reject empty Transfer-Encoding headers.
 - Initial Unicode audit library and read-only stdin CLI.

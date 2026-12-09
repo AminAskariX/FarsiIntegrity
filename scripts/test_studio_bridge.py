@@ -1,6 +1,7 @@
 import http.client
 import json
 import os
+import socket
 from pathlib import Path
 import threading
 import unittest
@@ -82,6 +83,18 @@ class BridgeTests(unittest.TestCase):
         with patch("time.monotonic", side_effect=[0, 11]):
             self.assertEqual(self.request("POST", "/api/audit/text", b"x", self.headers())[0], 408)
         self.assertEqual(self.request("POST", "/api/audit/text", b"clean", self.headers())[0], 200)
+
+    def test_slow_connection_does_not_block_health(self):
+        with socket.create_connection(("127.0.0.1", self.server.server_port), timeout=2) as slow:
+            slow.sendall(b"GET / HTTP/1.1\r\n")
+            conn = http.client.HTTPConnection("127.0.0.1", self.server.server_port, timeout=2)
+            try:
+                conn.request("GET", "/api/health")
+                response = conn.getresponse()
+                self.assertEqual(response.status, 200)
+                response.read()
+            finally:
+                conn.close()
 
     def test_empty_transfer_encoding_rejected(self):
         headers = dict(self.headers(), **{"Transfer-Encoding": ""})

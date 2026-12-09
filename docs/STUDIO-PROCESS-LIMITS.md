@@ -11,3 +11,7 @@ The loopback bridge accepts at most 64 KiB of input and captures at most 8 MiB o
 Request bodies have a ten-second total read deadline; timeout returns HTTP 408. Header parsing still uses a socket inactivity timeout.
 
 مهلت کل دریافت بدنه درخواست ۱۰ ثانیه است؛ عبور از آن پاسخ ۴۰۸ دارد. مهلت خواندن هدر همچنان بر اساس عدم فعالیت سوکت است.
+
+The bridge permits at most four concurrent connection handlers; excess connections are closed without an HTTP response. Slow clients no longer block every other request, but four slow clients can still exhaust capacity. This is not authentication.
+
+حداکثر چهار اتصال همزمان پردازش می‌شوند؛ اتصال اضافی بدون پاسخ HTTP بسته می‌شود. چهار اتصال کند همچنان می‌توانند ظرفیت را اشغال کنند. این سازوکار احراز هویت نیست.

@@ -1,11 +1,13 @@
 """Loopback-only, bounded read-only bridge to a trusted local Rust binary."""
 import argparse
 import json
+import threading
 import mimetypes
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from bounded_process import run_bounded, ProcessLimitError
 
+MAX_CONNECTIONS = 4
 MAX_INPUT = 64 * 1024
 MAX_OUTPUT = 8 * 1024 * 1024
 MAX_RESPONSE = 8 * 1024 * 1024
@@ -139,7 +141,26 @@ def make_server(port, binary, dist):
                 return self.reject(422)
             self.reply(200, response)
 
-    class QuietServer(HTTPServer):
+    class QuietServer(ThreadingHTTPServer):
+        daemon_threads = True
+        slots = threading.BoundedSemaphore(MAX_CONNECTIONS)
+
+        def process_request(self, request, client_address):
+            if not self.slots.acquire(blocking=False):
+                self.shutdown_request(request)
+                return
+            try:
+                super().process_request(request, client_address)
+            except BaseException:
+                self.slots.release()
+                raise
+
+        def process_request_thread(self, request, client_address):
+            try:
+                super().process_request_thread(request, client_address)
+            finally:
+                self.slots.release()
+
         def handle_error(self, request, client_address):
             pass  # Never emit request exception details or source data.
 

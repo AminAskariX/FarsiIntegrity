@@ -128,3 +128,6 @@ Base HEAD: 828216f6e396665cbc1479bfa0239a6bf08bffcd. Open PR search empty; branc
 
 ## Studio upload deadline — 2026-12-09
 Base HEAD: ec8993822f15f2939bf7120cf99af1595b5d906c. Open PR search empty; branch search returned main, pagination incomplete. Base push workflows all succeeded: PostgreSQL 48229138193, Rust 48229138192, Studio 48229137805, MySQL 48229137832. Added total request-body deadline with bounded read1 chunks, HTTP 408 and recovery regression; explicitly close response connections. New CI pending; no local test execution claimed. Header parsing still uses socket inactivity timeout, not total deadline; no local authentication or live SQL browser connection. Next: verify CI, secure source selection and release gates. No stable release.
+
+## Bounded Studio concurrency — 2026-12-09
+Base HEAD: 4a83539ee66dd8e7aed803a10722226b3c7c86cd. Branch pagination exhausted: main only; no open PRs returned. All four base push workflows succeeded (Rust, Studio, PostgreSQL, MySQL). Added bounded threaded connection handling and slow-client health regression; new tests authored, execution pending CI. Excess connections close without HTTP response; header deadline and local authentication remain open. Next: verify CI, enforce header deadline and secure source selection. No stable release.
