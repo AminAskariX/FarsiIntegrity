@@ -1,0 +1,45 @@
+name: Security dependency audit
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  rustsec:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: rustup update stable
+      - name: Install pinned RustSec auditor
+        run: cargo install cargo-audit --version 0.23.0 --locked
+      - name: Audit locked Rust dependencies
+        shell: bash
+        run: cargo audit --file Cargo.lock --deny warnings --json > rustsec-report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rustsec-report
+          path: rustsec-report.json
+          if-no-files-found: warn
+  npm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: studio
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Audit locked npm dependency graph
+        run: npm audit --package-lock-only --audit-level=moderate --json > npm-audit-report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: npm-audit-report
+          path: studio/npm-audit-report.json
+          if-no-files-found: warn

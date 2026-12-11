@@ -29,7 +29,7 @@ def validate(name,raw,status,expected_status,expected_rows):
     for i,line in enumerate(lines,1):
         row=json.loads(line)
         if name=='jsonl_sparse_findings':
-            expected={'schema_version':1,'record':(i-1)*100+1,'string_index':1,'kind':'value','byte_offset':4,'code':'unicode.arabic-letter'}
+            expected={'schema_version':1,'record':(i-1)*100+1,'string_index':2,'kind':'value','byte_offset':4,'code':'unicode.arabic-letter'}
         else:
             expected={'schema_version':1,'columns':[1,2],'group':i,'records':[2*i-1,2*i]}
         if row!=expected:

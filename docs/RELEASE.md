@@ -19,3 +19,5 @@ CI شاخه اصلی پس از آزمون‌ها بسته اجرایی میزب�
 Main-branch host jobs now also build a locked Studio and create distinct portable desktop archives with checksum sidecars. A real extracted-bundle smoke test is required before artifact upload. These browser-based Python launcher bundles are not Tauri installers, signed/notarized binaries, or stable releases. See [desktop guide](DESKTOP.md).
 
 Host package gates independently verify the SHA-256 sidecar, archive inventory, regular-file permissions and each member hash against exact local build inputs, then smoke-test the extracted portable bundle. A rewritten checksum alone cannot hide a member mismatch. Synthetic release-engine measurements are uploaded with host artifacts; see [benchmarks](BENCHMARKS.md). These are build-local checks, not signed provenance or independent reproducible binary builds.
+
+The separate Security dependency audit workflow must also succeed for the exact release commit. Review its RustSec/npm JSON reports; no advisory scan substitutes for source review, bundled native dependency review or independent installation tests. See [security model](SECURITY.md).
