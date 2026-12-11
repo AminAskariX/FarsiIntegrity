@@ -71,3 +71,36 @@ test('wrong local session token never sends source',async({page})=>{
   await page.getByTestId('local-toggle').click()
   await expect(page.getByTestId('local-session')).toHaveValue('')
 })
+
+
+test('SQL source manager selects configured profile and eligible column',async({page})=>{
+  const calls:string[]=[]
+  await page.route('**/api/sources',async route=>{
+    const body=route.request().postDataJSON()
+    calls.push(body.operation)
+    expect(route.request().headers()['x-farsiintegrity-session']).toBe(sessionToken)
+    const base={schema_version:1,read_only:true,operation:body.operation}
+    const result=body.operation==='list'?{profiles:[{id:1,engine:'postgres'}]}:
+      body.operation==='discover'?{tables:[{schema_version:1,table:1,name:'customers',columns:2}]}:
+      body.operation==='columns'?{columns:[{schema_version:1,column:1,name:'id',auditable:false},{schema_version:1,column:2,name:'name',auditable:true}]}:
+      {exit:1,report:'{"schema_version":1,"record":1,"column":1,"byte_offset":4,"code":"unicode.arabic-letter"}\n'}
+    if(body.operation==='audit')expect(body).toEqual({operation:'audit',profile:1,table:'customers',column:'name'})
+    await route.fulfill({json:{...base,...result},headers:{'X-FarsiIntegrity-Bridge':'1'}})
+  })
+  await page.goto('/')
+  await page.getByLabel('Switch language').click()
+  await page.getByTestId('local-toggle').click()
+  await page.getByTestId('local-session').fill(sessionToken)
+  await page.getByTestId('sources-toggle').click()
+  await page.getByTestId('sources-list').click()
+  await page.getByTestId('sources-profile').selectOption('1')
+  await page.getByTestId('sources-discover').click()
+  await page.getByTestId('sources-table').selectOption('customers')
+  await page.getByTestId('sources-columns').click()
+  await expect(page.getByTestId('sources-column').locator('option[value="id"]')).toBeDisabled()
+  await page.getByTestId('sources-column').selectOption('name')
+  await page.getByTestId('sources-audit').click()
+  await expect(page.getByTestId('sources-result')).toContainText('Total findings: 1')
+  await expect(page.getByTestId('sources-result')).toContainText('unicode.arabic-letter')
+  expect(calls).toEqual(['list','discover','columns','audit'])
+})

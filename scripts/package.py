@@ -15,7 +15,8 @@ DOCS = ("README.md", "LICENSE", "Cargo.lock", "CHANGELOG.md",
         "docs/MYSQL.md", "scripts/mysql_adapter.py", "docs/SQL-COLUMNS.md",
         "docs/SOURCE-PROFILES.md", "scripts/source_profile.py",
         "docs/SDK.md", "scripts/fi_sdk.py",
-        "docs/API_MCP.md", "scripts/fi_service.py", "scripts/fi_api.py", "scripts/fi_mcp.py")
+        "docs/API_MCP.md", "scripts/fi_service.py", "scripts/fi_api.py", "scripts/fi_mcp.py", "scripts/studio_sources.py", "scripts/studio_bridge.py",
+        "docs/STUDIO.md", "docs/STUDIO-PROCESS-LIMITS.md")
 
 
 def package(root: Path, platform: str, output: Path, windows: bool):

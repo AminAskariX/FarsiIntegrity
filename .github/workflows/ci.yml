@@ -23,6 +23,7 @@ jobs:
       - run: python scripts/test_bounded_process.py
       - run: python scripts/test_db_audit.py
       - run: python scripts/test_source_profile.py
+      - run: python scripts/test_studio_sources.py
       - run: python scripts/test_fi_sdk.py
       - run: python scripts/test_fi_api.py
       - run: python scripts/test_fi_mcp.py

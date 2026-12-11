@@ -47,6 +47,8 @@ class PostgreSQLTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             profile=Path(tmp)/"source.json"
             profile.write_text(json.dumps({"version":1,"engine":"postgres","client":str(PSQL.absolute()),"schema":"fixture"}),encoding="utf-8")
+            from test_studio_sources import fixture_http
+            fixture_http(self,profile,BINARY)
             p=load_profile(profile)
             tables=execute(p,"discover")
             self.assertEqual(len(tables),3)

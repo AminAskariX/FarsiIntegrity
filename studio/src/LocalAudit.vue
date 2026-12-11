@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {computed,ref,onBeforeUnmount,watch} from 'vue'
 import {parseReport,type Report} from './report.ts'
+import SqlSources from './SqlSources.vue'
 const props=defineProps<{lang:'fa'|'en';schema:string}>()
 const localOrigin = window.location.protocol === 'http:' && window.location.hostname === '127.0.0.1'
 const open=ref(false)
@@ -64,6 +65,7 @@ async function run(){
       <p v-if="busy" role="status">{{fa?'در حال اجرا':'Running'}}</p>
       <p v-if="failed" role="alert">{{fa?'پل محلی در دسترس نیست، توکن نامعتبر است یا ورودی رد شده است.':'Local bridge unavailable, invalid token or rejected input.'}}</p>
       <div v-if="result" data-testid="local-result"><h3>{{fa?'مجموع یافته‌ها':'Total findings'}}: {{result.total}}</h3><div v-for="(count,code) in result.counts" :key="code" class="section-head"><code dir="ltr">{{code}}</code><span>{{count}}</span></div></div>
+      <SqlSources :lang="lang" :session-token="sessionToken"/>
     </div>
   </section>
 </template>

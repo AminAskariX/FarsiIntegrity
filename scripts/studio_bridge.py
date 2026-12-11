@@ -11,6 +11,8 @@ import mimetypes
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from bounded_process import run_bounded, ProcessLimitError
+from studio_sources import SourceRegistry, MAX_REQUEST as MAX_SOURCE_REQUEST
+from db_audit import InvalidSource
 
 MAX_HEADER_TIME = 10
 MAX_CONNECTIONS = 4
@@ -50,7 +52,8 @@ COMMANDS = {
 }
 CSP = "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 
-def make_server(port, binary, dist, session_token):
+def make_server(port, binary, dist, session_token, profile_paths=()):
+    sources=SourceRegistry(profile_paths)
     if not isinstance(session_token,str) or not re.fullmatch(r'[A-Za-z0-9_-]{32,128}',session_token,re.ASCII):
         raise ValueError('invalid session token')
     expected_token=session_token.encode('ascii')
@@ -137,7 +140,12 @@ def make_server(port, binary, dist, session_token):
             if not self.session_ok():
                 return self.reject(401)
             schemas = self.headers.get_all("X-FarsiIntegrity-Schema") or []
-            if self.path == "/api/audit/typed-csv":
+            source_request=self.path=="/api/sources"
+            if source_request:
+                if schemas:
+                    return self.reject(400)
+                command=None
+            elif self.path == "/api/audit/typed-csv":
                 command = typed_command(schemas[0]) if len(schemas) == 1 else None
                 if command is None:
                     return self.reject(400)
@@ -147,13 +155,14 @@ def make_server(port, binary, dist, session_token):
                 command = COMMANDS[self.path]
             else:
                 return self.reject(404)
-            if self.headers.get_all("Transfer-Encoding") is not None or self.headers.get_all("Content-Type") != ["application/octet-stream"]:
+            content_type="application/json" if source_request else "application/octet-stream"
+            if any(self.headers.get_all(h) is not None for h in ("Transfer-Encoding","Content-Encoding","Expect")) or self.headers.get_all("Content-Type") != [content_type]:
                 return self.reject(415)
             lengths = self.headers.get_all("Content-Length") or []
             if len(lengths) != 1 or not lengths[0].isascii() or not lengths[0].isdigit() or len(lengths[0]) > 7:
                 return self.reject(400)
             length = int(lengths[0])
-            if length > MAX_INPUT:
+            if length > (MAX_SOURCE_REQUEST if source_request else MAX_INPUT):
                 return self.reject(413)
             try:
                 # A total body deadline prevents slow trickle uploads from holding the server.
@@ -173,6 +182,14 @@ def make_server(port, binary, dist, session_token):
                 body = bytes(chunks)
                 if len(body) != length:
                     return self.reject(400)
+                if source_request:
+                    try:
+                        response=json.dumps(sources.dispatch(body,binary),ensure_ascii=True,separators=(",",":")).encode("ascii")
+                    except (InvalidSource,OSError,ValueError,TypeError,KeyError,RecursionError,ProcessLimitError):
+                        return self.reject(422)
+                    if len(response)>MAX_RESPONSE:
+                        return self.reject(422)
+                    return self.reply(200,response)
                 result = run_bounded([str(binary), *command], input=body,
                     max_output=MAX_OUTPUT, timeout=15, cwd=dist)
                 if result.returncode not in (0, 1):
@@ -219,10 +236,11 @@ if __name__ == "__main__":
     parser.add_argument("--port", type=int, default=4174)
     parser.add_argument("--binary", type=Path, required=True, help="Trusted local farsiintegrity executable")
     parser.add_argument("--dist", type=Path, default=root / "studio" / "dist")
+    parser.add_argument("--profile", type=Path, action="append", default=[], help="Trusted local SQL profile (up to eight)")
     args = parser.parse_args()
     # Environment override supports trusted automation; never pass a token in argv.
     token=os.environ.pop("FI_STUDIO_TOKEN",None) or secrets.token_urlsafe(32)
-    with make_server(args.port, args.binary, args.dist,token) as server:
+    with make_server(args.port, args.binary, args.dist,token,args.profile) as server:
         print("Studio session token (keep private): "+token,flush=True)
         print(f"Studio: http://127.0.0.1:{server.server_port}", flush=True)
         server.serve_forever()
