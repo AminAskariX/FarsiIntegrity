@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "source_commit": "b7446319972a57c91f8def07f5f13f2d164002cd",
+  "workflow_run": 48737528873,
+  "artifact_id": 16497707782,
+  "measured_date": "2026-12-11",
+  "synthetic_only": true,
+  "engine_version": "farsiintegrity 0.1.0",
+  "binary_sha256": "1ef9841915c88078d8d7876ccd9ce8662f4f3a2ae17e945e4cc9bcf4c38b83e2",
+  "os": "Linux",
+  "architecture": "x86_64",
+  "python": "3.13.5",
+  "repetitions": 3,
+  "workloads": [
+    {
+      "name": "csv_clean_million",
+      "input_rows": 1000000,
+      "input_bytes": 14000000,
+      "output_rows": 0,
+      "output_bytes": 0,
+      "seconds_samples": [
+        0.33838,
+        0.380033,
+        0.349077
+      ],
+      "median_seconds": 0.349077,
+      "rows_per_second": 2864694.86,
+      "correctness_verified": true
+    },
+    {
+      "name": "jsonl_sparse_findings",
+      "input_rows": 100000,
+      "input_bytes": 3200000,
+      "output_rows": 1000,
+      "output_bytes": 114888,
+      "seconds_samples": [
+        0.031471,
+        0.031306,
+        0.031374
+      ],
+      "median_seconds": 0.031374,
+      "rows_per_second": 3187376.87,
+      "correctness_verified": true
+    },
+    {
+      "name": "composite_pairs",
+      "input_rows": 100000,
+      "input_bytes": 1400000,
+      "output_rows": 50000,
+      "output_bytes": 3727789,
+      "seconds_samples": [
+        0.104302,
+        0.088782,
+        0.092801
+      ],
+      "median_seconds": 0.092801,
+      "rows_per_second": 1077578.13,
+      "correctness_verified": true
+    }
+  ]
+}

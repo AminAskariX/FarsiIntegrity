@@ -13,3 +13,7 @@ Run locally on a release build: `python scripts/benchmark.py --binary target/rel
 
 **PERSIAN ROOTS. DIGITAL FUTURE.**  
 ریشه‌های ایرانی، آینده دیجیتال.
+
+## Measured baseline — 2026-12-11
+
+[Raw independent Linux x86_64 measurements](benchmarks/b744631-linux-x64.json), using the binary from successful CI 48737528873, commit `b744631`. Both Linux ZIP sidecar hashes and ZIP CRCs passed. All nine benchmark runs matched exact expected report coordinates and groups. This baseline does not measure current HEAD, peak memory or production database workloads.
