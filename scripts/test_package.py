@@ -4,6 +4,7 @@ import tempfile
 import unittest
 import zipfile
 from package import DOCS, package
+from verify_package import verify
 
 
 class PackageTests(unittest.TestCase):
@@ -21,6 +22,7 @@ class PackageTests(unittest.TestCase):
                 self.make_tree(root, windows)
                 archive, digest = package(root, "test-x64", root / "dist", windows)
                 self.assertEqual(digest.read_text().split()[0], hashlib.sha256(archive.read_bytes()).hexdigest())
+                self.assertEqual(verify(root,archive,windows,False),digest.read_text().split()[0])
                 with zipfile.ZipFile(archive) as z:
                     name = "farsiintegrity.exe" if windows else "farsiintegrity"
                     self.assertEqual(set(z.namelist()), {name, *DOCS})
@@ -51,6 +53,22 @@ class PackageTests(unittest.TestCase):
                 self.assertIn("studio/dist/assets/index-test.js",z.namelist())
                 self.assertNotIn("studio/dist/assets/private.txt",z.namelist())
             self.assertEqual(digest.read_text().split()[0],hashlib.sha256(archive.read_bytes()).hexdigest())
+            self.assertEqual(verify(root,archive,False,True),digest.read_text().split()[0])
+
+    def test_verifier_rejects_rehashed_tampering(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            self.make_tree(root,False)
+            archive,sidecar=package(root,"test",root/"dist",False)
+            with zipfile.ZipFile(archive) as z:
+                entries=[(i,z.read(i)) for i in z.infolist()]
+            archive.unlink()
+            with zipfile.ZipFile(archive,"w") as z:
+                for i,data in entries:
+                    z.writestr(i,b"x"*len(data) if i.filename=="README.md" else data)
+            sidecar.write_text(hashlib.sha256(archive.read_bytes()).hexdigest()+"  "+archive.name+"\n",encoding="ascii")
+            with self.assertRaises(ValueError):
+                verify(root,archive,False,False)
 
     def test_missing_input_and_bad_label(self):
         with tempfile.TemporaryDirectory() as tmp:

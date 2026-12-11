@@ -14,7 +14,8 @@ Implementation milestones and release gates are separate; an initial implementat
 - [x] Restricted full-copy SQLite constraint rehearsal implementation (CI required; unsupported side-effecting schemas rejected).
 - [ ] Approved production migration, stable source identity, complete transactional application and rollback verification across engines.
 - [ ] Broader database/Excel typed and scale coverage, stable source identities, migration planning across engines.
-- [ ] Official MCP client compatibility, dependency/security audit, measured scale benchmarks, toolchain/provenance checks.
+- [x] Synthetic release-engine benchmark and archive verification gates implemented (measured CI results pending).
+- [ ] Official MCP client compatibility, dependency/security audit, broader scale/memory benchmarks, toolchain/provenance checks.
 - [ ] Exact-commit release gate, verified packages and stable release.
 
 ## فارسی

@@ -42,6 +42,13 @@ jobs:
           else
             python scripts/package.py --platform "$RUNNER_OS-$RUNNER_ARCH"
           fi
+      - name: Measure release engine on synthetic workloads
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        shell: bash
+        run: |
+          binary=target/release/farsiintegrity
+          if [ "$RUNNER_OS" = Windows ]; then binary="$binary.exe"; fi
+          python scripts/benchmark.py --binary "$binary" --output "dist/benchmark-$RUNNER_OS-$RUNNER_ARCH.json"
       - uses: actions/setup-node@v4
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         with:
@@ -61,6 +68,10 @@ jobs:
           else
             python scripts/package.py --desktop --platform "$RUNNER_OS-$RUNNER_ARCH"
           fi
+          flags=()
+          if [ "$RUNNER_OS" = Windows ]; then flags+=(--windows); fi
+          python scripts/verify_package.py "dist/farsiintegrity-$RUNNER_OS-$RUNNER_ARCH.zip" "${flags[@]}"
+          python scripts/verify_package.py "dist/farsiintegrity-desktop-$RUNNER_OS-$RUNNER_ARCH.zip" --desktop "${flags[@]}"
           python scripts/test_desktop_bundle.py "dist/farsiintegrity-desktop-$RUNNER_OS-$RUNNER_ARCH.zip"
       - uses: actions/upload-artifact@v4
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'

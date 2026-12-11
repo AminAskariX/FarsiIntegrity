@@ -98,3 +98,5 @@
 - Add restricted full-copy SQLite constraint rehearsal, actual UNIQUE/CHECK/deferred-FK diagnostics, transaction rollback verification and source immutability tests.
 
 - Display separate SQLite constraint rehearsal and verified rollback reports in Studio; use a bounded cold-start readiness deadline for extracted desktop smoke tests.
+
+- Add measured synthetic release-engine workload checks and independent exact-input verification of host and portable archives before upload.

@@ -1,0 +1,15 @@
+# Measured workload checks / سنجش عملکرد
+
+Main-branch release-engine jobs run three repetitions of each synthetic workload: 1,000,000 clean typed CSV records, 100,000 JSONL records with exactly 1,000 Unicode findings, and 100,000 two-column CSV records yielding 50,000 candidate pairs. Every report row is checked against its expected coordinates, not only its exit status. The child has a 90-second deadline and 16 MiB output cap per run. A failure prevents package upload.
+
+The JSON report records binary SHA-256, platform, input/output byte and row counts, all timing samples, median wall-clock seconds and records/second. Timings include process startup and bounded pipe I/O; Python fixture generation and post-run verification are excluded. This is not a CPU-only microbenchmark, peak-memory measurement, database throughput claim or maximum capacity guarantee. Host results depend on CI runner load. No fabricated baseline or arbitrary speed threshold. Retrieve actual benchmark JSON from successful exact-commit host artifacts.
+
+Run locally on a release build: `python scripts/benchmark.py --binary target/release/farsiintegrity --output benchmark.json` (Windows .exe). The input is synthetic and no private source data is used.
+
+## فارسی
+سه سناریوی ساختگی روی باینری Release اجرا می‌شوند: یک میلیون ردیف CSV نوع‌دار سالم، صد هزار ردیف JSONL با هزار یافته و صد هزار ردیف تطابق دو ستونه با پنجاه هزار گروه. هر نتیجه با مختصات مورد انتظار مقایسه می‌شود. گزارش زمان واقعی، میانه سه اجرا، نرخ ردیف بر ثانیه و SHA-256 باینری را ثبت می‌کند. مهلت هر اجرا ۹۰ ثانیه است. این آزمون سنجش حافظه یا ظرفیت قطعی پایگاه‌های داده نیست؛ نتایج واقعی در فایل JSON خروجی CI قرار می‌گیرند.
+
+طراحی و برنامه‌نویسی: م. امین عسکری | AminAskariX.ir
+
+**PERSIAN ROOTS. DIGITAL FUTURE.**  
+ریشه‌های ایرانی، آینده دیجیتال.

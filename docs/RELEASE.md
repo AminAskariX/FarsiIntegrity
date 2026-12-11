@@ -17,3 +17,5 @@ CI شاخه اصلی پس از آزمون‌ها بسته اجرایی میزب�
 انتشار پایدار تنها پس از تحقق معیارهای نقشه راه، آزمون امنیت و کارایی، تأیید همه سیستم‌عامل‌ها، ثبت فایل قفل، بررسی مستقل بسته‌ها و مستندات کامل دوزبانه انجام می‌شود.
 
 Main-branch host jobs now also build a locked Studio and create distinct portable desktop archives with checksum sidecars. A real extracted-bundle smoke test is required before artifact upload. These browser-based Python launcher bundles are not Tauri installers, signed/notarized binaries, or stable releases. See [desktop guide](DESKTOP.md).
+
+Host package gates independently verify the SHA-256 sidecar, archive inventory, regular-file permissions and each member hash against exact local build inputs, then smoke-test the extracted portable bundle. A rewritten checksum alone cannot hide a member mismatch. Synthetic release-engine measurements are uploaded with host artifacts; see [benchmarks](BENCHMARKS.md). These are build-local checks, not signed provenance or independent reproducible binary builds.
