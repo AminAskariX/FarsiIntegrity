@@ -17,7 +17,7 @@ All endpoints require Authorization: Bearer <token>. Supply the same token secur
 | POST | /v1/audit_jsonl | source |
 | POST | /v1/candidates_csv | source, columns |
 
-HTTP 200 returns coordinate-only findings or candidate groups and exit_code 0 or 1. Errors return redacted diagnostics, not partial reports. Exact Host, no Origin or CORS, no caching or request logs. 2 MiB JSON, 1 MiB decoded UTF-8 input, 8 MiB child output, 50,000 report rows, 12 MiB serialized response, 10-second aggregate header/body deadlines, four concurrent handlers (excess connections close), 15-second engine deadline. API startup removes its token from the child environment. Token syntax does not prove entropy; generate securely. No TLS, multi-user isolation, rate limiting or hostile-local-process sandbox. Do not expose or proxy the service on a network. Clients themselves may retain or transmit input.
+HTTP 200 returns coordinate-only findings or candidate groups and exit_code 0 or 1. Errors return redacted diagnostics, not partial reports. Exact Host, no Origin or CORS, no caching or request logs. 2 MiB JSON, 1 MiB decoded UTF-8 input, 8 MiB child output, 50,000 report rows, 12 MiB serialized response, 10-second aggregate header/body deadlines, four concurrent handlers (admission waits up to 100 ms for a released slot; excess connections then close), 15-second engine deadline. API startup removes its token from the child environment. Token syntax does not prove entropy; generate securely. No TLS, multi-user isolation, rate limiting or hostile-local-process sandbox. Do not expose or proxy the service on a network. Clients themselves may retain or transmit input.
 
 ## فارسی
 

@@ -1,0 +1,123 @@
+{
+  "schema_version": 1,
+  "synthetic_only": true,
+  "os": "Linux",
+  "architecture": "x86_64",
+  "python": "3.13.5",
+  "binary_sha256": "1ef9841915c88078d8d7876ccd9ce8662f4f3a2ae17e945e4cc9bcf4c38b83e2",
+  "cli_memory": [
+    {
+      "workload": "typed_clean_csv",
+      "rows": 100000,
+      "bytes": 1400000,
+      "samples": [
+        {
+          "seconds": 0.034955,
+          "peak_rss_kib": 1704
+        },
+        {
+          "seconds": 0.03182,
+          "peak_rss_kib": 1704
+        },
+        {
+          "seconds": 0.034452,
+          "peak_rss_kib": 1632
+        }
+      ],
+      "median_seconds": 0.034452,
+      "max_peak_rss_kib": 1704
+    },
+    {
+      "workload": "typed_clean_csv",
+      "rows": 1000000,
+      "bytes": 14000000,
+      "samples": [
+        {
+          "seconds": 0.292263,
+          "peak_rss_kib": 1576
+        },
+        {
+          "seconds": 0.277619,
+          "peak_rss_kib": 1632
+        },
+        {
+          "seconds": 0.297506,
+          "peak_rss_kib": 1704
+        }
+      ],
+      "median_seconds": 0.292263,
+      "max_peak_rss_kib": 1704
+    },
+    {
+      "workload": "typed_clean_csv",
+      "rows": 5000000,
+      "bytes": 70000000,
+      "samples": [
+        {
+          "seconds": 1.411809,
+          "peak_rss_kib": 1704
+        },
+        {
+          "seconds": 1.390261,
+          "peak_rss_kib": 1704
+        },
+        {
+          "seconds": 1.448001,
+          "peak_rss_kib": 1584
+        }
+      ],
+      "median_seconds": 1.411809,
+      "max_peak_rss_kib": 1704
+    }
+  ],
+  "api_load": {
+    "workers": 3,
+    "requests": 300,
+    "http_200": 225,
+    "expected_http_422": 75,
+    "unexpected_failures": 0,
+    "seconds": 0.50478,
+    "requests_per_second": 594.32,
+    "median_latency_ms": 6.066,
+    "p95_latency_ms": 7.349,
+    "service_rss_before_kib": 97764,
+    "service_rss_after_kib": 97940,
+    "service_peak_rss_kib": 98188
+  },
+  "api_load_extended_unmodified": {
+    "workers": 3,
+    "requests": 9000,
+    "http_200": 6750,
+    "expected_http_422": 2250,
+    "unexpected_failures": 0,
+    "transport_errors": {},
+    "seconds": 14.436309,
+    "requests_per_second": 623.43,
+    "verified_responses_per_second": 623.43,
+    "median_latency_ms": 6.006,
+    "p95_latency_ms": 6.676,
+    "service_rss_before_kib": 97236,
+    "service_rss_after_kib": 98008,
+    "service_peak_rss_kib": 98300
+  },
+  "source_commit": "b7446319972a57c91f8def07f5f13f2d164002cd",
+  "workflow_run": 48737528873,
+  "artifact_id": 16497707782,
+  "api_load_extended_local_admission_patch": {
+    "workers": 3,
+    "requests": 9000,
+    "http_200": 6750,
+    "expected_http_422": 2250,
+    "unexpected_failures": 0,
+    "transport_errors": {},
+    "seconds": 14.814903,
+    "requests_per_second": 607.5,
+    "verified_responses_per_second": 607.5,
+    "median_latency_ms": 6.053,
+    "p95_latency_ms": 7.183,
+    "service_rss_before_kib": 97248,
+    "service_rss_after_kib": 98020,
+    "service_peak_rss_kib": 98352
+  },
+  "initial_extended_attempt": "Aborted on RemoteDisconnected; completed request count unavailable."
+}

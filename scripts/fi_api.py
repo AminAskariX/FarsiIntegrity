@@ -129,7 +129,9 @@ def make_server(port,client,token):
             self.slots=threading.BoundedSemaphore(MAX_CONNECTIONS)
             super().__init__(*args)
         def process_request(self,request,client_address):
-            if not self.slots.acquire(blocking=False):
+            # Allow brief handler teardown without increasing the active-handler ceiling.
+            # Saturated connections still close after at most 100 ms of admission wait.
+            if not self.slots.acquire(timeout=0.1):
                 self.shutdown_request(request)
                 return
             try:

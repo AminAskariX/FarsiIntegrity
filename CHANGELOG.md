@@ -104,3 +104,5 @@
 - Add strict RustSec and npm lockfile advisory audit workflow and bilingual security model; correct benchmark JSON string ordinal to match key/value traversal.
 
 - Replace yanked Serde 1.0.229 family with verified non-yanked 1.0.228, retaining separate compatible syn major versions and strict security gates.
+
+- Integrate the bounded 100 ms API admission wait, deterministic capacity/overload tests, Linux resource workload and prior measured evidence.
