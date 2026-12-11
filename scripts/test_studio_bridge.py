@@ -11,11 +11,12 @@ from bounded_process import ProcessLimitError
 from studio_bridge import make_server, MAX_INPUT
 
 ROOT = Path(__file__).resolve().parents[1]
+TOKEN="fixture_"+"a"*32
 
 class BridgeTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.server = make_server(0, os.environ["FARSIINTEGRITY_BINARY"], ROOT / "studio" / "dist")
+        cls.server = make_server(0, os.environ["FARSIINTEGRITY_BINARY"], ROOT / "studio" / "dist", TOKEN)
         cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
         cls.thread.start()
 
@@ -36,7 +37,21 @@ class BridgeTests(unittest.TestCase):
 
     def headers(self):
         return {"Origin": f"http://127.0.0.1:{self.server.server_port}",
-                "X-FarsiIntegrity-Local": "1", "Content-Type": "application/octet-stream"}
+                "X-FarsiIntegrity-Local": "1", "X-FarsiIntegrity-Session": TOKEN, "Content-Type": "application/octet-stream"}
+
+    def test_session_auth_required_before_engine_invocation(self):
+        headers=self.headers()
+        headers.pop("X-FarsiIntegrity-Session")
+        with patch("studio_bridge.run_bounded") as run:
+            self.assertEqual(self.request("POST","/api/audit/text",b"private",headers)[0],401)
+            headers["X-FarsiIntegrity-Session"]="wrong"
+            self.assertEqual(self.request("POST","/api/audit/text",b"private",headers)[0],401)
+            run.assert_not_called()
+        self.assertEqual(self.request("GET","/api/session")[0],401)
+        self.assertEqual(self.request("GET","/api/session",headers={"X-FarsiIntegrity-Session":TOKEN,"Origin":"https://remote.test"})[0],403)
+        status,body=self.request("GET","/api/session",headers={"X-FarsiIntegrity-Session":TOKEN})
+        self.assertEqual((status,json.loads(body)),(200,{"bridge_version":2,"read_only":True,"authenticated":True}))
+        self.assertNotIn(TOKEN.encode(),body)
 
     def test_real_rust_audit_and_privacy(self):
         for mode, source in [("text", "علي-private"), ("csv", "علي-private,ok\n"), ("jsonl", '{"x":"علي-private"}\n')]:
@@ -104,7 +119,10 @@ class BridgeTests(unittest.TestCase):
                 time.sleep(0.15)
                 slow.sendall(b"X-Slow: ")
                 time.sleep(0.25)
-                self.assertEqual(slow.recv(1), b"")
+                try:
+                    self.assertEqual(slow.recv(1), b"")
+                except (ConnectionResetError,ConnectionAbortedError):
+                    pass
         self.assertEqual(self.request("GET", "/api/health")[0], 200)
 
     def test_empty_transfer_encoding_rejected(self):

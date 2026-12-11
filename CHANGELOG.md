@@ -88,3 +88,5 @@
 - Integrate authenticated loopback HTTP API with bounded request/response sizes, aggregate header/body deadlines, four connection slots and mandatory real-engine tests.
 
 - Integrate restricted MCP stdio preview with four read-only tools, bounded framing, handshake checks and mandatory real Rust composite integration tests.
+
+- Authenticate Studio local audit requests with a per-launch session token and preflight; clear browser credential on close. Accept Windows-specific aborted socket closure in timeout regression tests.

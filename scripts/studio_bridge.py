@@ -2,6 +2,9 @@
 import argparse
 import json
 import io
+import os
+import re
+import secrets
 from time import monotonic as header_clock
 import threading
 import mimetypes
@@ -47,7 +50,10 @@ COMMANDS = {
 }
 CSP = "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 
-def make_server(port, binary, dist):
+def make_server(port, binary, dist, session_token):
+    if not isinstance(session_token,str) or not re.fullmatch(r'[A-Za-z0-9_-]{32,128}',session_token,re.ASCII):
+        raise ValueError('invalid session token')
+    expected_token=session_token.encode('ascii')
     binary = Path(binary).resolve(strict=True)
     dist = Path(dist).resolve(strict=True)
     if not binary.is_file() or not (dist / "index.html").is_file():
@@ -98,11 +104,21 @@ def make_server(port, binary, dist):
         def host_ok(self):
             return self.headers.get_all("Host") == [f"127.0.0.1:{self.server.server_port}"]
 
+        def session_ok(self):
+            supplied=self.headers.get_all('X-FarsiIntegrity-Session') or []
+            return len(supplied)==1 and secrets.compare_digest(supplied[0].encode('utf-8'),expected_token)
+
         def do_GET(self):
             if not self.host_ok():
                 return self.reject(403)
             if self.path == "/api/health":
                 return self.reply(200, b'{"bridge_version":1,"read_only":true}')
+            if self.path == "/api/session":
+                if self.headers.get_all("Origin") is not None:
+                    return self.reject(403)
+                if not self.session_ok():
+                    return self.reject(401)
+                return self.reply(200,b'{"bridge_version":2,"read_only":true,"authenticated":true}')
             path = assets.get(self.path)
             if path is None:
                 return self.reject(404)
@@ -118,6 +134,8 @@ def make_server(port, binary, dist):
             if (not self.host_ok() or self.headers.get_all("Origin") != [origin]
                     or self.headers.get_all("X-FarsiIntegrity-Local") != ["1"]):
                 return self.reject(403)
+            if not self.session_ok():
+                return self.reject(401)
             schemas = self.headers.get_all("X-FarsiIntegrity-Schema") or []
             if self.path == "/api/audit/typed-csv":
                 command = typed_command(schemas[0]) if len(schemas) == 1 else None
@@ -202,6 +220,9 @@ if __name__ == "__main__":
     parser.add_argument("--binary", type=Path, required=True, help="Trusted local farsiintegrity executable")
     parser.add_argument("--dist", type=Path, default=root / "studio" / "dist")
     args = parser.parse_args()
-    with make_server(args.port, args.binary, args.dist) as server:
+    # Environment override supports trusted automation; never pass a token in argv.
+    token=os.environ.pop("FI_STUDIO_TOKEN",None) or secrets.token_urlsafe(32)
+    with make_server(args.port, args.binary, args.dist,token) as server:
+        print("Studio session token (keep private): "+token,flush=True)
         print(f"Studio: http://127.0.0.1:{server.server_port}", flush=True)
         server.serve_forever()

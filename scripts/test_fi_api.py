@@ -77,7 +77,7 @@ class ContractTests(APIBase,unittest.TestCase):
                     try:slow.sendall(b'x')
                     except OSError:break
                 try:self.assertEqual(slow.recv(1),b'')
-                except ConnectionResetError:pass
+                except (ConnectionResetError,ConnectionAbortedError):pass
         self.assertEqual(self.request('/v1/health',method='GET')[0],200)
 
 class RealEngineTests(APIBase,unittest.TestCase):
