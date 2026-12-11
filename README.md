@@ -63,3 +63,6 @@ Read-only InnoDB discovery and explicit utf8mb4 text-column audit. [MySQL guide]
 
 ### Python SDK
 [Local read-only Python SDK](docs/SDK.md) for trusted CLI executables and typed audit results.
+
+### Local HTTP API
+[Authenticated read-only loopback API](docs/API_MCP.md).
