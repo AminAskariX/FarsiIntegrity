@@ -324,3 +324,47 @@ fn full_copy_rehearsal_rejects_large_database_and_accepts_clean_values() {
     }
     assert!(rehearse_constraints(&path,"t","v",DigitPolicy::Preserve).is_err());
 }
+
+
+#[test]
+fn approved_copy_export_core_preserves_source_and_never_overwrites() {
+    use farsiintegrity::{DigitPolicy,sqlite::export_normalized_copy};
+    let fixture=Fixture::new();
+    let path=fixture.path();
+    let output=path.with_extension("export.db");
+    {
+        let c=Connection::open(&path).unwrap();
+        c.execute_batch("CREATE TABLE t(id INTEGER PRIMARY KEY,v TEXT CHECK(length(v)>0)); INSERT INTO t VALUES(1,'علي'),(2,'safe'),(3,NULL); CREATE TABLE extra(v TEXT); INSERT INTO extra VALUES('ك');").unwrap();
+    }
+    let before=std::fs::read(&path).unwrap();
+    let report=export_normalized_copy(&path,"t","v",DigitPolicy::Ascii,&output).unwrap();
+    assert_eq!(report.changed,1);
+    assert!(report.rollback_verified);
+    assert_eq!(std::fs::read(&path).unwrap(),before);
+    {
+        let c=Connection::open(&output).unwrap();
+        let value:String=c.query_row("SELECT v FROM t WHERE id=1",[],|r|r.get(0)).unwrap();
+        assert_eq!(value,"علی");
+        let value:String=c.query_row("SELECT v FROM extra",[],|r|r.get(0)).unwrap();
+        assert_eq!(value,"ك");
+    }
+    let exported=std::fs::read(&output).unwrap();
+    assert!(export_normalized_copy(&path,"t","v",DigitPolicy::Ascii,&output).is_err());
+    assert_eq!(std::fs::read(&output).unwrap(),exported);
+    assert!(export_normalized_copy(&path,"t","v",DigitPolicy::Ascii,&path).is_err());
+    assert_eq!(std::fs::read(&path).unwrap(),before);
+    std::fs::remove_file(output).unwrap();
+}
+
+#[test]
+fn copy_export_refuses_collision_even_without_unique_constraint() {
+    use farsiintegrity::{DigitPolicy,sqlite::export_normalized_copy};
+    let fixture=Fixture::new();
+    let path=fixture.path();
+    let output=path.with_extension("export.db");
+    {Connection::open(&path).unwrap().execute_batch("CREATE TABLE t(v TEXT); INSERT INTO t VALUES('علي'),('علی');").unwrap();}
+    let before=std::fs::read(&path).unwrap();
+    assert!(export_normalized_copy(&path,"t","v",DigitPolicy::Ascii,&output).is_err());
+    assert!(!output.exists());
+    assert_eq!(std::fs::read(&path).unwrap(),before);
+}

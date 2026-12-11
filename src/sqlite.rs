@@ -428,6 +428,16 @@ fn copy_integrity(conn: &Connection) -> io::Result<()> {
 /// rejects triggers, virtual tables and cascading/side-effecting FK updates.
 /// Source is a trusted, static offline snapshot, never a migration destination.
 pub fn rehearse_constraints(path: &Path, table: &str, column: &str, digits: crate::DigitPolicy) -> io::Result<ConstraintRehearsal> {
+    process_constraints(path,table,column,digits,None)
+}
+
+/// Create a new normalized database copy, never overwrite a file.
+/// Requires a trusted static source and private, trusted destination directory.
+pub fn export_normalized_copy(path: &Path, table: &str, column: &str, digits: crate::DigitPolicy, output: &Path) -> io::Result<ConstraintRehearsal> {
+    process_constraints(path,table,column,digits,Some(output))
+}
+
+fn process_constraints(path: &Path, table: &str, column: &str, digits: crate::DigitPolicy, output: Option<&Path>) -> io::Result<ConstraintRehearsal> {
     use rusqlite::backup::{Backup, StepResult};
     if [table,column].iter().any(|name| name.is_empty() || name.len()>MAX_NAME_BYTES || name.contains('\0')) {
         return Err(invalid("invalid rehearsal identifier"));
@@ -562,5 +572,70 @@ pub fn rehearse_constraints(path: &Path, table: &str, column: &str, digits: crat
         if actual!=*original {return Err(invalid("copy rollback verification failed"));}
     }
     copy_integrity(&copy)?;
+    if let Some(output) = output {
+        if constraint_blocked {return Err(invalid("copy export blocked by constraints"));}
+        // Conservative initial export scope: reject generated columns and PK
+        // changes, and normalization-induced collisions even if not UNIQUE.
+        let generated: bool = db(copy.query_row(
+            "SELECT EXISTS(SELECT 1 FROM pragma_table_xinfo(?1,'main') WHERE hidden<>0 OR (name=?2 COLLATE BINARY AND pk>0))",
+            [table,column],|r|r.get(0)))?;
+        if generated {return Err(invalid("unsupported copy export column"));}
+        let mut keys=std::collections::HashMap::<&str,&str>::new();
+        for (_,original,proposed) in &records {
+            if let Some(previous)=keys.insert(proposed.as_str(),original.as_str()) {
+                if previous!=original.as_str() {return Err(invalid("normalization collision in copy export"));}
+            }
+        }
+        // Repeat the verified operation on the independent copy, then commit.
+        let tx=db(copy.transaction())?;
+        for (key,original,proposed) in &records {
+            if original!=proposed && db(tx.execute(&update,rusqlite::params![proposed,key]))?!=1 {
+                return Err(invalid("copy export update failed"));
+            }
+        }
+        for (key,_,proposed) in &records {
+            let actual:String=db(tx.query_row(&inspect,[key],|r|r.get(0)))?;
+            if actual!=*proposed {return Err(invalid("copy export value mismatch"));}
+        }
+        let count:i64=db(tx.query_row(&format!("SELECT count(*) FROM main.{quoted_table}"),[],|r|r.get(0)))?;
+        if usize::try_from(count).ok()!=Some(scanned) {return Err(invalid("copy export row count mismatch"));}
+        copy_integrity(&tx)?;
+        db(tx.commit())?;
+        copy_integrity(&copy)?;
+        let pages:i64=db(copy.query_row("PRAGMA main.page_count",[],|r|r.get(0)))?;
+        let size:u64=u64::try_from(pages).ok().and_then(|n|n.checked_mul(page_size)).ok_or_else(||invalid("copy export size invalid"))?;
+        if size>MAX_COPY_BYTES {return Err(invalid("copy export exceeds size limit"));}
+        for suffix in ["-wal","-shm","-journal"] {
+            let mut sidecar=output.as_os_str().to_os_string();
+            sidecar.push(suffix);
+            if Path::new(&sidecar).try_exists().map_err(|_|invalid("cannot check output sidecars"))? {
+                return Err(invalid("output has SQLite sidecars"));
+            }
+        }
+        // Exclusive reservation: never open an existing database for writing.
+        let mut options=std::fs::OpenOptions::new();
+        options.write(true).create_new(true);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            options.mode(0o600);
+        }
+        drop(options.open(output).map_err(|_|invalid("cannot create new output file"))?);
+        let saved=(|| -> io::Result<()> {
+            let mut dest=db(Connection::open_with_flags(output,OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_NO_MUTEX))?;
+            {
+                let backup=db(Backup::new(&copy,&mut dest))?;
+                if !matches!(db(backup.step(-1))?,StepResult::Done) {return Err(invalid("copy export backup incomplete"));}
+            }
+            db(dest.pragma_update(None,"trusted_schema",false))?;
+            db(dest.pragma_update(None,"query_only",true))?;
+            copy_integrity(&dest)?;
+            drop(dest);
+            std::fs::File::open(output).and_then(|f| f.sync_all()).map_err(|_|invalid("copy export sync failed"))?;
+            Ok(())
+        })();
+        if saved.is_err() {let _=std::fs::remove_file(output);}
+        saved?;
+    }
     Ok(ConstraintRehearsal{scanned,text_rows:records.len(),changed,constraint_blocked,rollback_verified:true})
 }

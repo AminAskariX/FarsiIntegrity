@@ -48,6 +48,19 @@ fn run() -> io::Result<bool> {
             return if cmd == "rehearse-sqlite" { rehearse_sqlite(path,table,column,policy) } else { simulate_sqlite(path,table,column,policy) };
         }
     }
+    if let [cmd,db_flag,path,table_flag,table,column_flag,column,digits_flag,digits,out_flag,output] = args.as_slice() {
+        if cmd=="export-sqlite-copy" && db_flag=="--db" && table_flag=="--table" && column_flag=="--column" && digits_flag=="--digits" && out_flag=="--output" {
+            let policy=match digits.as_str(){
+                "preserve"=>farsiintegrity::DigitPolicy::Preserve,
+                "ascii"=>farsiintegrity::DigitPolicy::Ascii,
+                "persian"=>farsiintegrity::DigitPolicy::Persian,
+                _=>return Err(io::Error::new(io::ErrorKind::InvalidInput,"invalid digit policy")),
+            };
+            let report=farsiintegrity::sqlite::export_normalized_copy(std::path::Path::new(path),table,column,policy,std::path::Path::new(output))?;
+            writeln!(io::stdout().lock(),"{}",serde_json::json!({"schema_version":1,"kind":"normalized_copy","source_written":false,"copy_committed":true,"scanned":report.scanned,"text_rows":report.text_rows,"changed":report.changed,"rollback_verified":report.rollback_verified}))?;
+            return Ok(false);
+        }
+    }
     if args.as_slice() == ["audit-jsonl"] { return audit_jsonl(); }
     if args.as_slice() == ["discover-csv"] { return discover_csv(); }
     if args.as_slice() == ["audit-csv"] { return audit_csv(None); }
@@ -73,7 +86,7 @@ fn run() -> io::Result<bool> {
     let json = match args.as_slice() {
         [cmd] if cmd == "audit" => false,
         [cmd, flag] if cmd == "audit" && flag == "--jsonl" => true,
-        _ => return Err(io::Error::new(io::ErrorKind::InvalidInput, "usage: farsiintegrity audit [--jsonl] | discover-sqlite --db PATH [--names] | simulate-sqlite --db PATH --table NAME --column NAME --digits preserve|ascii|persian | rehearse-sqlite --db PATH --table NAME --column NAME --digits preserve|ascii|persian | check-fk-sqlite --db PATH | plan-sqlite --db PATH | graph-sqlite --db PATH | audit-sqlite --db PATH --table NAME | audit-jsonl | discover-csv | candidates-csv --column N | candidates-csv --columns N,N | audit-csv [--schema text,id,decimal?] (stdin)")),
+        _ => return Err(io::Error::new(io::ErrorKind::InvalidInput, "usage: farsiintegrity audit [--jsonl] | discover-sqlite --db PATH [--names] | simulate-sqlite --db PATH --table NAME --column NAME --digits preserve|ascii|persian | rehearse-sqlite --db PATH --table NAME --column NAME --digits preserve|ascii|persian | export-sqlite-copy --db PATH --table NAME --column NAME --digits preserve|ascii|persian --output NEW_PATH | check-fk-sqlite --db PATH | plan-sqlite --db PATH | graph-sqlite --db PATH | audit-sqlite --db PATH --table NAME | audit-jsonl | discover-csv | candidates-csv --column N | candidates-csv --columns N,N | audit-csv [--schema text,id,decimal?] (stdin)")),
     };
     let stdin = io::stdin();
     let mut reader = stdin.lock();

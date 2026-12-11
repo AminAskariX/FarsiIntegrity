@@ -108,3 +108,5 @@
 - Integrate the bounded 100 ms API admission wait, deterministic capacity/overload tests, Linux resource workload and prior measured evidence.
 
 - Add official MCP Python SDK 1.29.0 stdio interoperability gate across Linux, Windows and macOS.
+
+- Add restricted new-file SQLite normalization export after verified rehearsal and rollback, refusing existing destinations and normalization-induced collisions.
