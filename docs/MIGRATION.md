@@ -26,3 +26,5 @@ The SHA-256 approval binds content but is not a signature, user identity or auth
 
 ## 3. Independently verify before any deployment
 Save the apply stdout as UTF-8 `receipt.json`, then follow [independent migration verification](MIGRATION-VERIFY.md). The verifier checks the expected row-level changes and unchanged tables even if an output checksum was rewritten. Keep the original snapshot as the recovery point.
+
+The independent verifier is also mandatory inside both plan and apply before any output is published. This deliberately narrows supported snapshots to the verifier's documented schema and row limits (including rejection of generated columns outside the selected table). Keep the separate post-export verification step: it checks the actual published bytes. The verifier adds a cooperative 30-second query/comparison deadline and private temporary copies. در هر دو مرحله طرح و اجرا، اعتبارسنج مستقل پیش از انتشار خروجی اجباری است؛ دامنه ساختارهای پشتیبانی‌شده محدودتر می‌شود. بررسی مستقل فایل نهایی همچنان لازم است.

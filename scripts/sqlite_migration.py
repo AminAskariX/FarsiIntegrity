@@ -5,10 +5,12 @@ import json
 import os
 from pathlib import Path
 import re
+import sqlite3
 import sys
 import tempfile
 from bounded_process import run_bounded, ProcessLimitError
 from fi_sdk import AuditError, pairs, reject_constant, integer, require
+from verify_migration import verify, VerificationError
 
 MAX_DB=32*1024*1024
 MAX_ENGINE=128*1024*1024
@@ -111,6 +113,15 @@ def build_plan(source,binary,table,column,digits,approved=None,output=None):
         require(digest(source_bytes(source))==source_sha)
         payload=source_bytes(candidate)
         plan["approval_sha256"]=digest(canonical(plan))
+        # Independently validate the candidate before offering a plan or
+        # publishing any bytes. The provisional receipt is private to this run.
+        provisional={"schema_version":1,"kind":"sqlite_copy_receipt",
+                     "approval_sha256":plan["approval_sha256"],"source_sha256":source_sha,
+                     "engine_sha256":engine_sha,"output_sha256":digest(payload),
+                     "source_written":False,"copy_committed":True,"changed":plan["changed"]}
+        verification=verify(staged,candidate,binary,plan,provisional,plan["approval_sha256"])
+        require(verification["expected_values_verified"] is True)
+        require(digest(source_bytes(source))==source_sha)
         if approved is None:
             return plan
         require(plan==approved)
@@ -157,7 +168,7 @@ def main():
             result=build_plan(args.db,args.binary,approved["table"],approved["column"],approved["digits"],approved,args.output)
         print(canonical(result).decode("ascii"))
         return 0
-    except (AuditError,ProcessLimitError,OSError,ValueError,TypeError,KeyError,RecursionError):
+    except (AuditError,VerificationError,ProcessLimitError,OSError,ValueError,TypeError,KeyError,RecursionError,sqlite3.Error):
         print("Migration rejected; verify approval, static source, engine, constraints and new destination. Discard incomplete output.",file=sys.stderr)
         return 2
 

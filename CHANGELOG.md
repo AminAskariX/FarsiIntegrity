@@ -116,3 +116,5 @@
 - Add read-only exact-commit technical release readiness gate with three-host artifact and benchmark verification; no automatic publication.
 
 - Independently verify approved SQLite copies against source schema, row identities, type-sensitive values and exact normalization; add mandatory end-to-end engine regression.
+
+- Require independent candidate verification in both SQLite migration planning and application before publishing a new file.

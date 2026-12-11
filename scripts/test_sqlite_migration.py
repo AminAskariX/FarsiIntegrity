@@ -95,5 +95,17 @@ class MigrationTests(unittest.TestCase):
         self.rejected(result)
         self.assertFalse(self.output.exists())
 
+    def test_plan_rejects_schema_outside_independent_verification_scope(self):
+        # The export engine supports generated columns outside the target table;
+        # the stricter independent verifier deliberately rejects such snapshots.
+        with closing(sqlite3.connect(self.source)) as db, db:
+            db.execute("CREATE TABLE derived(v TEXT, derived_v TEXT GENERATED ALWAYS AS (v || '!') STORED)")
+            db.execute("INSERT INTO derived(v) VALUES('safe')")
+        before=self.source.read_bytes()
+        result=self.cli("plan","--table","t","--column","v","--digits","ascii")
+        self.rejected(result)
+        self.assertEqual(self.source.read_bytes(),before)
+        self.assertFalse(self.output.exists())
+
 if __name__=="__main__":
     unittest.main(verbosity=2)

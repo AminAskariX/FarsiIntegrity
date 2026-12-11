@@ -17,3 +17,5 @@ Limits: 32 MiB per database, 100,000 rows total, 1024 tables/columns, 8192 schem
 
 **PERSIAN ROOTS. DIGITAL FUTURE.**  
 ریشه‌های ایرانی، آینده دیجیتال.
+
+The migration wrapper invokes this verifier automatically on its temporary candidate in both plan and apply. The standalone command remains necessary for independent checking of the delivered file, using the saved receipt and reviewed digest.

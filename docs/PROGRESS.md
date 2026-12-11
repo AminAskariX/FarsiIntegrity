@@ -194,3 +194,6 @@ Base HEAD: d3d38eb8801af08d325c63e5a98b0123c958515b. Approval commit Rust CI 488
 
 ## Independent migration verifier integration — 2026-12-12
 Base HEAD: ce5c6522b98db672f49e1b23253c70b795dbfdae. Verified all six workflows passed at ce5c652 (Rust 48888921597, Studio 48888921535, PostgreSQL 48888921447, MySQL 48888921476, security 48888921550, official MCP 48888921477), including the Windows fixture cleanup. Integrated prior locally tested independent SQLite verifier with streamed schema comparison and explicit connection cleanup; required actual plan/apply/verify end-to-end regression in addition to the prior fixture and Rust rehearsal tests. Added package and bilingual docs. Current CI pending; no latest-host execution claimed. No live database replacement, native installers or release.
+
+## Mandatory pre-publication independent verification — 2026-12-12
+Base HEAD: 4ad8f68642b631cc2c42aeec4ccddf84d0ad6466. Integrated independent verifier into plan and apply using a private provisional receipt for the exact staged source and candidate. Reject unsupported schema or unexpected changes before plan issuance or destination creation; retain standalone post-export verification. Added generated-column-outside-target regression and redacted verifier errors. New CI pending; no latest-host success claimed. No source or production writes.
