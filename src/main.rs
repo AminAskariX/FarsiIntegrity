@@ -38,14 +38,14 @@ fn run() -> io::Result<bool> {
         if cmd == "audit-sqlite" && flag == "--db" && table_flag == "--table" { return audit_sqlite(path, table); }
     }
     if let [cmd, db_flag, path, table_flag, table, column_flag, column, digits_flag, digits] = args.as_slice() {
-        if cmd == "simulate-sqlite" && db_flag == "--db" && table_flag == "--table" && column_flag == "--column" && digits_flag == "--digits" {
+        if (cmd == "simulate-sqlite" || cmd == "rehearse-sqlite") && db_flag == "--db" && table_flag == "--table" && column_flag == "--column" && digits_flag == "--digits" {
             let policy = match digits.as_str() {
                 "preserve" => farsiintegrity::DigitPolicy::Preserve,
                 "ascii" => farsiintegrity::DigitPolicy::Ascii,
                 "persian" => farsiintegrity::DigitPolicy::Persian,
                 _ => return Err(io::Error::new(io::ErrorKind::InvalidInput,"invalid digit policy")),
             };
-            return simulate_sqlite(path,table,column,policy);
+            return if cmd == "rehearse-sqlite" { rehearse_sqlite(path,table,column,policy) } else { simulate_sqlite(path,table,column,policy) };
         }
     }
     if args.as_slice() == ["audit-jsonl"] { return audit_jsonl(); }
@@ -73,7 +73,7 @@ fn run() -> io::Result<bool> {
     let json = match args.as_slice() {
         [cmd] if cmd == "audit" => false,
         [cmd, flag] if cmd == "audit" && flag == "--jsonl" => true,
-        _ => return Err(io::Error::new(io::ErrorKind::InvalidInput, "usage: farsiintegrity audit [--jsonl] | discover-sqlite --db PATH [--names] | simulate-sqlite --db PATH --table NAME --column NAME --digits preserve|ascii|persian | check-fk-sqlite --db PATH | plan-sqlite --db PATH | graph-sqlite --db PATH | audit-sqlite --db PATH --table NAME | audit-jsonl | discover-csv | candidates-csv --column N | candidates-csv --columns N,N | audit-csv [--schema text,id,decimal?] (stdin)")),
+        _ => return Err(io::Error::new(io::ErrorKind::InvalidInput, "usage: farsiintegrity audit [--jsonl] | discover-sqlite --db PATH [--names] | simulate-sqlite --db PATH --table NAME --column NAME --digits preserve|ascii|persian | rehearse-sqlite --db PATH --table NAME --column NAME --digits preserve|ascii|persian | check-fk-sqlite --db PATH | plan-sqlite --db PATH | graph-sqlite --db PATH | audit-sqlite --db PATH --table NAME | audit-jsonl | discover-csv | candidates-csv --column N | candidates-csv --columns N,N | audit-csv [--schema text,id,decimal?] (stdin)")),
     };
     let stdin = io::stdin();
     let mut reader = stdin.lock();
@@ -118,6 +118,16 @@ fn simulate_sqlite(path: &str, table: &str, column: &str, digits: farsiintegrity
         "collision_groups":report.collision_groups,"rollback_verified":report.rollback_verified
     }))?;
     Ok(report.changed > 0 || report.collision_groups > 0)
+}
+
+fn rehearse_sqlite(path: &str, table: &str, column: &str, digits: farsiintegrity::DigitPolicy) -> io::Result<bool> {
+    let report=farsiintegrity::sqlite::rehearse_constraints(std::path::Path::new(path),table,column,digits)?;
+    writeln!(io::stdout().lock(),"{}",serde_json::json!({
+        "schema_version":1,"kind":"constraint_rehearsal","copy_only":true,
+        "scanned":report.scanned,"text_rows":report.text_rows,"changed":report.changed,
+        "constraint_blocked":report.constraint_blocked,"rollback_verified":report.rollback_verified
+    }))?;
+    Ok(report.changed>0||report.constraint_blocked)
 }
 
 fn check_fk_sqlite(path: &str) -> io::Result<bool> {

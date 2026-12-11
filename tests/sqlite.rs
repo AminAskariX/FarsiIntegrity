@@ -251,3 +251,76 @@ fn simulation_enforces_byte_budget_and_handles_unchanged_data() {
     }
     assert!(farsiintegrity::sqlite::simulate_normalization(&path,"t","v",farsiintegrity::DigitPolicy::Preserve).is_err());
 }
+
+
+#[test]
+fn full_copy_rehearsal_respects_unique_check_and_deferred_fk() {
+    use farsiintegrity::{DigitPolicy,sqlite::rehearse_constraints};
+    for (schema,table,column,blocked) in [
+        ("CREATE TABLE t(v TEXT UNIQUE ON CONFLICT REPLACE); INSERT INTO t VALUES('علي'),('علی');","t","v",true),
+        ("CREATE TABLE t(v TEXT CHECK(v<>'علی')); INSERT INTO t VALUES('علي');","t","v",true),
+        ("CREATE TABLE p(v TEXT PRIMARY KEY); CREATE TABLE c(v TEXT REFERENCES p(v) DEFERRABLE INITIALLY DEFERRED); INSERT INTO p VALUES('علي'); INSERT INTO c VALUES('علي');","p","v",true),
+        ("CREATE TABLE t(v TEXT UNIQUE); INSERT INTO t VALUES('علي'),('safe');","t","v",false),
+    ] {
+        let fixture=Fixture::new();
+        let path=fixture.path();
+        {
+            let conn=Connection::open(&path).unwrap();
+            conn.execute_batch("PRAGMA foreign_keys=ON;").unwrap();
+            conn.execute_batch(schema).unwrap();
+        }
+        let before=std::fs::read(&path).unwrap();
+        let r=rehearse_constraints(&path,table,column,DigitPolicy::Ascii).unwrap();
+        assert_eq!(r.changed,1);
+        assert_eq!(r.constraint_blocked,blocked);
+        assert!(r.rollback_verified);
+        assert_eq!(std::fs::read(&path).unwrap(),before);
+        let out=Command::new(env!("CARGO_BIN_EXE_farsiintegrity"))
+            .args(["rehearse-sqlite","--db"]).arg(&path).args(["--table",table,"--column",column,"--digits","ascii"]).output().unwrap();
+        assert_eq!(out.status.code(),Some(1));
+        let report:serde_json::Value=serde_json::from_slice(&out.stdout).unwrap();
+        assert_eq!(report["constraint_blocked"],blocked);
+        assert_eq!(report["copy_only"],true);
+        assert_eq!(report["rollback_verified"],true);
+        assert_eq!(std::fs::read(&path).unwrap(),before);
+    }
+}
+
+#[test]
+fn full_copy_rehearsal_rejects_side_effects_and_unsupported_schema() {
+    use farsiintegrity::{DigitPolicy,sqlite::rehearse_constraints};
+    for schema in [
+        "CREATE TABLE t(v TEXT); CREATE TRIGGER tr AFTER UPDATE ON t BEGIN DELETE FROM t; END;",
+        "CREATE TABLE t(v TEXT PRIMARY KEY); CREATE TABLE c(v TEXT REFERENCES t(v) ON UPDATE CASCADE);",
+        "CREATE TABLE t(v TEXT PRIMARY KEY) WITHOUT ROWID;",
+        "CREATE TABLE t(v TEXT,rowid TEXT,_rowid_ TEXT,oid TEXT);",
+        "CREATE TABLE t(v TEXT REFERENCES missing(v));",
+    ] {
+        let fixture=Fixture::new();
+        let path=fixture.path();
+        {Connection::open(&path).unwrap().execute_batch(schema).unwrap();}
+        let before=std::fs::read(&path).unwrap();
+        assert!(rehearse_constraints(&path,"t","v",DigitPolicy::Preserve).is_err());
+        assert_eq!(std::fs::read(&path).unwrap(),before);
+    }
+}
+
+#[test]
+fn full_copy_rehearsal_rejects_large_database_and_accepts_clean_values() {
+    use farsiintegrity::{DigitPolicy,sqlite::rehearse_constraints};
+    let fixture=Fixture::new();
+    let path=fixture.path();
+    {
+        let conn=Connection::open(&path).unwrap();
+        conn.execute_batch("CREATE TABLE t(v TEXT); INSERT INTO t VALUES('safe'),(NULL),(42);").unwrap();
+    }
+    let r=rehearse_constraints(&path,"t","v",DigitPolicy::Preserve).unwrap();
+    assert_eq!(r.changed,0);
+    assert!(!r.constraint_blocked);
+    assert!(r.rollback_verified);
+    {
+        let conn=Connection::open(&path).unwrap();
+        conn.execute_batch("CREATE TABLE padding(v BLOB); INSERT INTO padding VALUES(zeroblob(33554433));").unwrap();
+    }
+    assert!(rehearse_constraints(&path,"t","v",DigitPolicy::Preserve).is_err());
+}

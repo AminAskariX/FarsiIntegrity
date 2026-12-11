@@ -94,3 +94,5 @@
 - Add authenticated Studio SQL source manager for up to eight startup-configured profiles, explicit table/column discovery and read-only audits, with real database HTTP fixture coverage.
 
 - Add portable browser-based Studio host bundles, loopback launcher, deterministic asset allowlist, checksum and extracted real-engine smoke tests on the host CI matrix.
+
+- Add restricted full-copy SQLite constraint rehearsal, actual UNIQUE/CHECK/deferred-FK diagnostics, transaction rollback verification and source immutability tests.

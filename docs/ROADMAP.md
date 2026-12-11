@@ -11,7 +11,8 @@ Implementation milestones and release gates are separate; an initial implementat
 - [x] Studio local session authentication; SQL source manager implementation (latest CI still required).
 - [x] Portable browser-based desktop distribution implementation (latest extracted-bundle CI still required).
 - [ ] Native Tauri installers and independent host installation tests.
-- [ ] Full-copy SQLite constraint-preserving rehearsal, approved migration and rollback verification; no production writes yet.
+- [x] Restricted full-copy SQLite constraint rehearsal implementation (CI required; unsupported side-effecting schemas rejected).
+- [ ] Approved production migration, stable source identity, complete transactional application and rollback verification across engines.
 - [ ] Broader database/Excel typed and scale coverage, stable source identities, migration planning across engines.
 - [ ] Official MCP client compatibility, dependency/security audit, measured scale benchmarks, toolchain/provenance checks.
 - [ ] Exact-commit release gate, verified packages and stable release.

@@ -7,4 +7,4 @@ description = "Read-only Persian data integrity auditing"
 [dependencies]
 serde = "1.0"
 serde_json = "1.0"
-rusqlite = { version = "=0.41.0", features = ["bundled", "limits"] }
+rusqlite = { version = "=0.41.0", features = ["bundled", "limits", "backup"] }

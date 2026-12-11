@@ -398,3 +398,167 @@ pub fn simulate_normalization(path: &Path, table: &str, column: &str, digits: cr
         collision_groups:usize::try_from(collision_groups).map_err(|_| invalid("invalid collision count"))?,
         rollback_verified:true })
 }
+
+
+pub const MAX_COPY_BYTES: u64 = 32 * 1024 * 1024;
+
+#[derive(Debug)]
+pub struct ConstraintRehearsal {
+    pub scanned: usize,
+    pub text_rows: usize,
+    pub changed: usize,
+    pub constraint_blocked: bool,
+    pub rollback_verified: bool,
+}
+
+fn quote_identifier(name: &str) -> String {
+    format!("\"{}\"", name.replace('"',"\"\""))
+}
+
+fn copy_integrity(conn: &Connection) -> io::Result<()> {
+    // Never return the raw SQLite diagnostic, which can contain identifiers.
+    let result: String = db(conn.query_row("PRAGMA main.integrity_check(1)", [], |r| r.get(0)))?;
+    if result != "ok" { return Err(invalid("copy integrity check failed")); }
+    let has_fk: bool = db(conn.query_row("SELECT EXISTS(SELECT 1 FROM pragma_foreign_key_check LIMIT 1)", [], |r| r.get(0)))?;
+    if has_fk { return Err(invalid("copy foreign key check failed")); }
+    Ok(())
+}
+
+/// Rehearse one column on an independent full database copy. Deliberately
+/// rejects triggers, virtual tables and cascading/side-effecting FK updates.
+/// Source is a trusted, static offline snapshot, never a migration destination.
+pub fn rehearse_constraints(path: &Path, table: &str, column: &str, digits: crate::DigitPolicy) -> io::Result<ConstraintRehearsal> {
+    use rusqlite::backup::{Backup, StepResult};
+    if [table,column].iter().any(|name| name.is_empty() || name.len()>MAX_NAME_BYTES || name.contains('\0')) {
+        return Err(invalid("invalid rehearsal identifier"));
+    }
+    let source = open_snapshot(path)?;
+    let len = std::fs::metadata(path).map_err(|_| invalid("invalid snapshot size"))?.len();
+    let page_size: u64 = db(source.query_row("PRAGMA main.page_size",[],|r| r.get(0)))?;
+    let page_count: u64 = db(source.query_row("PRAGMA main.page_count",[],|r| r.get(0)))?;
+    if len>MAX_COPY_BYTES || page_size.checked_mul(page_count).filter(|n| *n<=MAX_COPY_BYTES).is_none() {
+        return Err(invalid("rehearsal copy size limit exceeded"));
+    }
+    let mut copy = db(Connection::open_in_memory())?;
+    {
+        let backup = db(Backup::new(&source,&mut copy))?;
+        // Static bounded snapshot only: fail rather than retry busy or locked.
+        if !matches!(db(backup.step(-1))?,StepResult::Done) {
+            return Err(invalid("snapshot copy did not complete"));
+        }
+    }
+    db(copy.pragma_update(None,"trusted_schema",false))?;
+    db(copy.pragma_update(None,"temp_store","MEMORY"))?;
+    db(copy.pragma_update(None,"foreign_keys",true))?;
+    db(copy.pragma_update(None,"ignore_check_constraints",false))?;
+    db(copy.set_limit(Limit::SQLITE_LIMIT_LENGTH,1024*1024))?;
+    db(copy.set_limit(Limit::SQLITE_LIMIT_COLUMN,MAX_COLUMNS as i32))?;
+    let fk_on:bool=db(copy.query_row("PRAGMA foreign_keys",[],|r|r.get(0)))?;
+    let unsafe_schema:bool=db(copy.query_row(
+        "SELECT EXISTS(SELECT 1 FROM main.sqlite_schema WHERE type='trigger') OR EXISTS(SELECT 1 FROM pragma_table_list WHERE schema='main' AND type IN ('virtual','shadow'))",
+        [],|r|r.get(0)))?;
+    if !fk_on || unsafe_schema {return Err(invalid("unsupported rehearsal schema"));}
+    let tables=discover_connection(&copy)?;
+    if !tables.iter().any(|t|t.name==table) {return Err(invalid("ordinary table not found"));}
+    // Bound the entire copy's ordinary row count and declared FK components.
+    // Reject update actions that could implicitly change other records.
+    let mut total=0usize;
+    let mut relation_parts=0usize;
+    for t in &tables {
+        let sql=format!("SELECT count(*) FROM (SELECT 1 FROM main.{} LIMIT {})",quote_identifier(&t.name),MAX_ROWS-total+1);
+        let count:i64=db(copy.query_row(&sql,[],|r|r.get(0)))?;
+        let count=usize::try_from(count).map_err(|_|invalid("invalid row count"))?;
+        if count>MAX_ROWS-total {return Err(invalid("rehearsal total row limit exceeded"));}
+        total+=count;
+        let mut stmt=db(copy.prepare("SELECT \"table\",on_update FROM pragma_foreign_key_list(?1,'main')"))?;
+        let mut rows=db(stmt.query([&t.name]))?;
+        while let Some(r)=db(rows.next())? {
+            relation_parts+=1;
+            let parent:String=db(r.get(0))?;
+            let action:String=db(r.get(1))?;
+            if relation_parts>MAX_RELATION_PARTS || !matches!(action.as_str(),"NO ACTION"|"RESTRICT") ||
+                !tables.iter().any(|x|x.name.eq_ignore_ascii_case(&parent)) {
+                return Err(invalid("unsupported rehearsal foreign key"));
+            }
+        }
+    }
+    copy_integrity(&copy)?;
+    let rowid_table:bool=db(copy.query_row(
+        "SELECT EXISTS(SELECT 1 FROM pragma_table_list WHERE schema='main' AND type='table' AND name=?1 COLLATE BINARY AND wr=0)",
+        [table],|r|r.get(0)))?;
+    let allowed:bool=db(copy.query_row(
+        "SELECT EXISTS(SELECT 1 FROM pragma_table_xinfo(?1,'main') WHERE name=?2 COLLATE BINARY AND hidden=0)",
+        [table,column],|r|r.get(0)))?;
+    if !rowid_table || !allowed {return Err(invalid("rehearsal requires a rowid table and ordinary column"));}
+    let mut alias=None;
+    for candidate in ["rowid","_rowid_","oid"] {
+        let shadowed:bool=db(copy.query_row(
+            "SELECT EXISTS(SELECT 1 FROM pragma_table_xinfo(?1,'main') WHERE name=?2 COLLATE NOCASE)",
+            [table,candidate],|r|r.get(0)))?;
+        if !shadowed {alias=Some(candidate);break;}
+    }
+    let alias=alias.ok_or_else(||invalid("no unshadowed rowid alias"))?;
+    let quoted_table=quote_identifier(table);
+    let quoted_col=quote_identifier(column);
+    let quoted_row=quote_identifier(alias);
+    let select=format!("SELECT {quoted_row},{quoted_col} FROM main.{quoted_table} ORDER BY {quoted_row} LIMIT {}",MAX_ROWS+1);
+    let update=format!("UPDATE OR ABORT main.{quoted_table} SET {quoted_col}=?1 WHERE {quoted_row}=?2");
+    let inspect=format!("SELECT {quoted_col} FROM main.{quoted_table} WHERE {quoted_row}=?1");
+    let mut records:Vec<(i64,String,String)>=Vec::new();
+    let mut scanned=0usize;
+    let mut bytes=0usize;
+    {
+        let mut stmt=db(copy.prepare(&select))?;
+        let mut rows=db(stmt.query([]))?;
+        while let Some(r)=db(rows.next())? {
+            scanned+=1;
+            if scanned>MAX_ROWS {return Err(invalid("rehearsal row limit exceeded"));}
+            let key:i64=db(r.get(0))?;
+            if let ValueRef::Text(raw)=db(r.get_ref(1))? {
+                if raw.len()>MAX_TEXT_BYTES {return Err(invalid("rehearsal text limit exceeded"));}
+                let original=std::str::from_utf8(raw).map_err(|_|invalid("invalid SQLite UTF-8"))?;
+                let proposed=crate::normalize(original,digits);
+                let charge=original.len().checked_add(proposed.len()).ok_or_else(||invalid("rehearsal text budget exceeded"))?;
+                if charge>MAX_SIMULATION_BYTES-bytes {return Err(invalid("rehearsal text budget exceeded"));}
+                bytes+=charge;
+                records.push((key,original.to_owned(),proposed));
+            }
+        }
+    }
+    let changed=records.iter().filter(|(_,a,b)|a!=b).count();
+    let mut constraint_blocked=false;
+    {
+        let tx=db(copy.transaction())?;
+        for (key,original,proposed) in &records {
+            if original==proposed {continue;}
+            match tx.execute(&update,rusqlite::params![proposed,key]) {
+                Ok(1)=>{},
+                Err(rusqlite::Error::SqliteFailure(error,_)) if error.code==rusqlite::ErrorCode::ConstraintViolation=>{
+                    constraint_blocked=true;
+                    break;
+                },
+                _=>return Err(invalid("copy update failed")),
+            }
+        }
+        if !constraint_blocked {
+            // Deferred foreign-key constraints must be checked before rollback;
+            // otherwise an apparently successful UPDATE could fail at COMMIT.
+            constraint_blocked=db(tx.query_row("SELECT EXISTS(SELECT 1 FROM pragma_foreign_key_check LIMIT 1)",[],|r|r.get(0)))?;
+            if !constraint_blocked {
+                for (key,_,proposed) in &records {
+                    let actual:String=db(tx.query_row(&inspect,[key],|r|r.get(0)))?;
+                    if actual!=*proposed {return Err(invalid("copy update verification failed"));}
+                }
+            }
+        }
+        db(tx.rollback())?;
+    }
+    let count:i64=db(copy.query_row(&format!("SELECT count(*) FROM main.{quoted_table}"),[],|r|r.get(0)))?;
+    if usize::try_from(count).ok()!=Some(scanned) {return Err(invalid("copy rollback row count mismatch"));}
+    for (key,original,_) in &records {
+        let actual:String=db(copy.query_row(&inspect,[key],|r|r.get(0)))?;
+        if actual!=*original {return Err(invalid("copy rollback verification failed"));}
+    }
+    copy_integrity(&copy)?;
+    Ok(ConstraintRehearsal{scanned,text_rows:records.len(),changed,constraint_blocked,rollback_verified:true})
+}
