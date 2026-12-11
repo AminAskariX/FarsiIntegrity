@@ -19,7 +19,8 @@ Implementation milestones and release gates are separate; an initial implementat
 - [x] Locked Rust/npm known-advisory audit workflow implemented (first results pending).
 - [x] Official Python MCP SDK 1.29.0 interoperability, strict dependency scans and resource/admission regression confirmed at 73a51f2.
 - [ ] Broader MCP compatibility, full security/native dependency review, database scale and toolchain/provenance checks.
-- [ ] Exact-commit release gate, verified packages and stable release.
+- [x] Exact-commit read-only technical release readiness workflow implemented (execution required).
+- [ ] Verified readiness receipt, remaining release acceptance and stable release.
 
 ## فارسی
 تیک‌ها نشان‌دهنده پیاده‌سازی دامنه مشخص‌اند، نه آمادگی کامل تولید. نتایج دقیق آزمون‌ها در گزارش پیشرفت ثبت می‌شوند. نسخه بومی دسکتاپ، مهاجرت عملیاتی، تکمیل پوشش منابع داده، ممیزی امنیتی و انتشار پایدار هنوز باقی مانده‌اند. هیچ ادغام خودکار رکورد یا تغییر منبع بدون سازوکار تأیید مجاز نیست.

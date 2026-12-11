@@ -112,3 +112,5 @@
 - Add restricted new-file SQLite normalization export after verified rehearsal and rollback, refusing existing destinations and normalization-induced collisions.
 
 - Add explicit source/engine SHA-256-bound SQLite copy approval plan and receipt, exclusive output and real-engine migration regression tests.
+
+- Add read-only exact-commit technical release readiness gate with three-host artifact and benchmark verification; no automatic publication.

@@ -18,6 +18,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: python scripts/test_package.py
+      - run: python scripts/test_release_gate.py
       - run: cargo build --locked
       - run: python scripts/test_xlsx_adapter.py
       - run: python scripts/test_bounded_process.py
