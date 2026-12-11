@@ -102,3 +102,5 @@
 - Add measured synthetic release-engine workload checks and independent exact-input verification of host and portable archives before upload.
 
 - Add strict RustSec and npm lockfile advisory audit workflow and bilingual security model; correct benchmark JSON string ordinal to match key/value traversal.
+
+- Replace yanked Serde 1.0.229 family with verified non-yanked 1.0.228, retaining separate compatible syn major versions and strict security gates.
