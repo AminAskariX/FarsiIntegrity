@@ -82,3 +82,5 @@
 - Reject unknown SQL engines and invalid identifiers at the direct profile dispatcher boundary.
 
 - Bound SQL client and Rust audit stdout during capture, enforce deadlines and include process-limit regression tests in CI.
+
+- Integrate the local Python SDK with existing bounded process capture, strict report contracts and mandatory real CLI tests, including composite candidates.

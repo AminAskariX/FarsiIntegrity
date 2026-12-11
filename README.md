@@ -60,3 +60,6 @@ Read-only table discovery and explicit text-column audit through trusted psql an
 
 ### MySQL adapter
 Read-only InnoDB discovery and explicit utf8mb4 text-column audit. [MySQL guide](docs/MYSQL.md).
+
+### Python SDK
+[Local read-only Python SDK](docs/SDK.md) for trusted CLI executables and typed audit results.

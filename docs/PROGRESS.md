@@ -134,3 +134,6 @@ Base HEAD: 4a83539ee66dd8e7aed803a10722226b3c7c86cd. Branch pagination exhausted
 
 ## Aggregate Studio header deadline — 2026-12-09
 Base HEAD: 37eb5bf51322d65727e6c5992a0f51d42f60cafc. Bound header socket reads using a monotonic deadline and buffered raw reader; preserve buffered body bytes and reset timeout after parsing. Added real socket trickle regression and health recovery. Tests authored, execution pending CI; local process authentication remains open. Next: verify CI and implement authenticated local session.
+
+## Python SDK integration — 2026-12-11
+Base HEAD: 499d3403bc0404fc5f3013d101e8a4bd245abe97. GitHub access restored. All four base workflows succeeded: Rust 48336724421, Studio 48336724416, PostgreSQL 48336724369, MySQL 48336724394. Reconciled local V3 patch against newer main; preserved existing bounded_process, SQL profiles and Studio security hardening. Integrated SDK logic, added mandatory real-engine tests including composite matching on all host runners, bilingual guide and package inclusion. API/MCP from local patch not yet merged. New CI pending; no fresh local execution or stable release claimed. Next: verify SDK CI, integrate authenticated API and MCP with current security constraints.

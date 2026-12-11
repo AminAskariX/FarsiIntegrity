@@ -13,7 +13,8 @@ DOCS = ("README.md", "LICENSE", "Cargo.lock", "CHANGELOG.md",
         "docs/XLSX.md", "scripts/xlsx_adapter.py",
         "docs/POSTGRES.md", "scripts/postgres_adapter.py", "scripts/db_audit.py", "scripts/bounded_process.py",
         "docs/MYSQL.md", "scripts/mysql_adapter.py", "docs/SQL-COLUMNS.md",
-        "docs/SOURCE-PROFILES.md", "scripts/source_profile.py")
+        "docs/SOURCE-PROFILES.md", "scripts/source_profile.py",
+        "docs/SDK.md", "scripts/fi_sdk.py")
 
 
 def package(root: Path, platform: str, output: Path, windows: bool):
