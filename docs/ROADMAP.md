@@ -12,11 +12,13 @@ Implementation milestones and release gates are separate; an initial implementat
 - [x] Portable browser-based desktop distribution implementation (latest extracted-bundle CI still required).
 - [ ] Native Tauri installers and independent host installation tests.
 - [x] Restricted full-copy SQLite constraint rehearsal implementation (CI required; unsupported side-effecting schemas rejected).
-- [ ] Approved production migration, stable source identity, complete transactional application and rollback verification across engines.
+- [x] Restricted SHA-256-bound approval and new-file SQLite copy migration implemented (CI required; never replaces original).
+- [ ] Production migration across engines, independent authorization, stable row identities and operational recovery.
 - [ ] Broader database/Excel typed and scale coverage, stable source identities, migration planning across engines.
 - [x] Synthetic release-engine benchmark and archive verification gates implemented (measured CI results pending).
 - [x] Locked Rust/npm known-advisory audit workflow implemented (first results pending).
-- [ ] Official MCP client compatibility, full security review and native dependency review, broader scale/memory benchmarks, toolchain/provenance checks.
+- [x] Official Python MCP SDK 1.29.0 interoperability, strict dependency scans and resource/admission regression confirmed at 73a51f2.
+- [ ] Broader MCP compatibility, full security/native dependency review, database scale and toolchain/provenance checks.
 - [ ] Exact-commit release gate, verified packages and stable release.
 
 ## فارسی

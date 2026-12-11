@@ -631,7 +631,7 @@ fn process_constraints(path: &Path, table: &str, column: &str, digits: crate::Di
             db(dest.pragma_update(None,"query_only",true))?;
             copy_integrity(&dest)?;
             drop(dest);
-            std::fs::File::open(output).and_then(|f| f.sync_all()).map_err(|_|invalid("copy export sync failed"))?;
+            std::fs::OpenOptions::new().write(true).open(output).and_then(|f| f.sync_all()).map_err(|_|invalid("copy export sync failed"))?;
             Ok(())
         })();
         if saved.is_err() {let _=std::fs::remove_file(output);}

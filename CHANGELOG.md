@@ -110,3 +110,5 @@
 - Add official MCP Python SDK 1.29.0 stdio interoperability gate across Linux, Windows and macOS.
 
 - Add restricted new-file SQLite normalization export after verified rehearsal and rollback, refusing existing destinations and normalization-induced collisions.
+
+- Add explicit source/engine SHA-256-bound SQLite copy approval plan and receipt, exclusive output and real-engine migration regression tests.

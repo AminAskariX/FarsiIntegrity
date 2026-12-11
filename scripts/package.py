@@ -16,7 +16,7 @@ DOCS = ("README.md", "LICENSE", "Cargo.lock", "CHANGELOG.md",
         "docs/SOURCE-PROFILES.md", "scripts/source_profile.py",
         "docs/SDK.md", "scripts/fi_sdk.py",
         "docs/API_MCP.md", "scripts/fi_service.py", "scripts/fi_api.py", "scripts/fi_mcp.py", "scripts/studio_sources.py", "scripts/studio_bridge.py",
-        "docs/STUDIO.md", "docs/STUDIO-PROCESS-LIMITS.md", "docs/DESKTOP.md", "docs/BENCHMARKS.md", "scripts/benchmark.py", "docs/SECURITY.md", "scripts/benchmark_resources.py")
+        "docs/STUDIO.md", "docs/STUDIO-PROCESS-LIMITS.md", "docs/DESKTOP.md", "docs/BENCHMARKS.md", "scripts/benchmark.py", "docs/SECURITY.md", "scripts/benchmark_resources.py", "scripts/sqlite_migration.py", "docs/MIGRATION.md")
 
 
 def package(root: Path, platform: str, output: Path, windows: bool, desktop: bool = False):
