@@ -15,3 +15,5 @@ Before a stable release:
 CI شاخه اصلی پس از آزمون‌ها بسته اجرایی میزبان را با مستندات، مجوز، فایل قفل همان اجرا و فایل SHA-256 تولید می‌کند. این بسته‌ها موقت هستند و به معنی انتشار رسمی نیستند. فایل قفل از سه بسته موفق و یکسان استخراج و در مخزن ثبت شد. بازتولید کامل ساخت و اعتبارسنجی نصب مستقل همچنان لازم است.
 
 انتشار پایدار تنها پس از تحقق معیارهای نقشه راه، آزمون امنیت و کارایی، تأیید همه سیستم‌عامل‌ها، ثبت فایل قفل، بررسی مستقل بسته‌ها و مستندات کامل دوزبانه انجام می‌شود.
+
+Main-branch host jobs now also build a locked Studio and create distinct portable desktop archives with checksum sidecars. A real extracted-bundle smoke test is required before artifact upload. These browser-based Python launcher bundles are not Tauri installers, signed/notarized binaries, or stable releases. See [desktop guide](DESKTOP.md).

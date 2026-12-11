@@ -16,20 +16,37 @@ DOCS = ("README.md", "LICENSE", "Cargo.lock", "CHANGELOG.md",
         "docs/SOURCE-PROFILES.md", "scripts/source_profile.py",
         "docs/SDK.md", "scripts/fi_sdk.py",
         "docs/API_MCP.md", "scripts/fi_service.py", "scripts/fi_api.py", "scripts/fi_mcp.py", "scripts/studio_sources.py", "scripts/studio_bridge.py",
-        "docs/STUDIO.md", "docs/STUDIO-PROCESS-LIMITS.md")
+        "docs/STUDIO.md", "docs/STUDIO-PROCESS-LIMITS.md", "docs/DESKTOP.md")
 
 
-def package(root: Path, platform: str, output: Path, windows: bool):
+def package(root: Path, platform: str, output: Path, windows: bool, desktop: bool = False):
     if not re.fullmatch(r"[A-Za-z0-9_-]+", platform):
         raise ValueError("Invalid platform label")
     name = "farsiintegrity.exe" if windows else "farsiintegrity"
     sources = {name: root / "target" / "release" / name}
     sources.update({p: root / p for p in DOCS})
+    if desktop:
+        sources["scripts/desktop.py"]=root/"scripts"/"desktop.py"
+        dist=root/"studio"/"dist"
+        assets=dist/"assets"
+        if dist.is_symlink() or assets.is_symlink() or not assets.is_dir():
+            raise ValueError("Invalid Studio build directory")
+        sources["studio/dist/index.html"]=dist/"index.html"
+        files=sorted(assets.iterdir())
+        if not files or len(files)>128 or not any(p.suffix==".js" for p in files):
+            raise ValueError("Invalid Studio asset inventory")
+        for p in files:
+            if not re.fullmatch(r"[A-Za-z0-9_.-]+",p.name) or p.suffix not in {".js",".css",".svg",".png",".woff2"}:
+                raise ValueError("Unsupported Studio asset")
+            sources["studio/dist/assets/"+p.name]=p
+        if sum(p.stat().st_size for k,p in sources.items() if k.startswith("studio/dist/"))>32*1024*1024:
+            raise ValueError("Studio assets exceed package limit")
     for source in sources.values():
         if not source.is_file() or source.is_symlink() or source.stat().st_size == 0:
             raise ValueError("Missing or invalid package input: " + source.name)
     output.mkdir(parents=True, exist_ok=True)
-    archive = output / f"farsiintegrity-{platform}.zip"
+    label="farsiintegrity-desktop" if desktop else "farsiintegrity"
+    archive = output / f"{label}-{platform}.zip"
     checksum = archive.with_suffix(".zip.sha256")
     if archive.exists() or checksum.exists():
         raise FileExistsError("Output already exists")
@@ -55,6 +72,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--platform", required=True)
     parser.add_argument("--windows", action="store_true")
+    parser.add_argument("--desktop", action="store_true")
     parser.add_argument("--output", type=Path, default=Path("dist"))
     args = parser.parse_args()
-    package(Path.cwd(), args.platform, args.output, args.windows)
+    package(Path.cwd(), args.platform, args.output, args.windows, args.desktop)

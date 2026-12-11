@@ -58,3 +58,6 @@ cargo run -- audit < input.txt
 
 ### MCP محلی
 [راهنمای پیش‌نمایش ابزارهای فقط‌خواندنی](API_MCP.md#mcp-stdio-compatibility-preview).
+
+### بسته قابل حمل دسکتاپ
+[راهنمای راه‌انداز محلی Studio](DESKTOP.md).

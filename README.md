@@ -69,3 +69,6 @@ Read-only InnoDB discovery and explicit utf8mb4 text-column audit. [MySQL guide]
 
 ### MCP stdio preview
 [Read-only MCP tools](docs/API_MCP.md#mcp-stdio-compatibility-preview), targeting revision 2025-11-25.
+
+### Portable desktop preview
+[Run a host-specific portable Studio bundle](docs/DESKTOP.md) with Python 3.12+ and your local browser.

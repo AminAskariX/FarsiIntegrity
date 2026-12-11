@@ -1,10 +1,20 @@
 # Roadmap / نقشه راه
-- [ ] Core: Unicode, bounded streaming, schema and typed rules / موتور و قوانین
-- [ ] CSV/JSON/Excel and read-only database adapters / اتصال منابع
-- [ ] Candidate matching and dependency analysis / تشخیص تکرار و روابط
-- [ ] Exact money and Jalali contracts / اعتبارسنجی مالی و تاریخ
-- [ ] Dry-run, transactional migration and verified rollback / مهاجرت و بازیابی
-- [ ] Studio, SDK, API, MCP / محیط گرافیکی و رابط‌ها
-- [ ] Security, scale benchmarks, reproducible packages, bilingual docs / انتشار پایدار
 
-Acceptance requires real integration tests and explicit coverage. No automatic entity merging.
+Implementation milestones and release gates are separate; an initial implementation is not full production acceptance. Current capabilities and exact CI evidence are recorded in [PROGRESS.md](PROGRESS.md).
+
+- [x] Conservative Persian Unicode engine, bounded streaming CSV/JSONL, typed rules.
+- [x] Read-only SQLite snapshot discovery, dependency graph and foreign-key diagnostics.
+- [x] Exact single/composite-column candidate reports and human review.
+- [x] Restricted modern Jalali dates and exact rial/toman rules.
+- [x] Initial XLSX text audit and read-only PostgreSQL/MySQL adapters.
+- [x] Bilingual Studio, rule builder, Python SDK and bounded local HTTP/MCP previews.
+- [x] Studio local session authentication; SQL source manager implementation (latest CI still required).
+- [x] Portable browser-based desktop distribution implementation (latest extracted-bundle CI still required).
+- [ ] Native Tauri installers and independent host installation tests.
+- [ ] Full-copy SQLite constraint-preserving rehearsal, approved migration and rollback verification; no production writes yet.
+- [ ] Broader database/Excel typed and scale coverage, stable source identities, migration planning across engines.
+- [ ] Official MCP client compatibility, dependency/security audit, measured scale benchmarks, toolchain/provenance checks.
+- [ ] Exact-commit release gate, verified packages and stable release.
+
+## فارسی
+تیک‌ها نشان‌دهنده پیاده‌سازی دامنه مشخص‌اند، نه آمادگی کامل تولید. نتایج دقیق آزمون‌ها در گزارش پیشرفت ثبت می‌شوند. نسخه بومی دسکتاپ، مهاجرت عملیاتی، تکمیل پوشش منابع داده، ممیزی امنیتی و انتشار پایدار هنوز باقی مانده‌اند. هیچ ادغام خودکار رکورد یا تغییر منبع بدون سازوکار تأیید مجاز نیست.

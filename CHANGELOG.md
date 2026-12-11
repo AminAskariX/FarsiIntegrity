@@ -92,3 +92,5 @@
 - Authenticate Studio local audit requests with a per-launch session token and preflight; clear browser credential on close. Accept Windows-specific aborted socket closure in timeout regression tests.
 
 - Add authenticated Studio SQL source manager for up to eight startup-configured profiles, explicit table/column discovery and read-only audits, with real database HTTP fixture coverage.
+
+- Add portable browser-based Studio host bundles, loopback launcher, deterministic asset allowlist, checksum and extracted real-engine smoke tests on the host CI matrix.

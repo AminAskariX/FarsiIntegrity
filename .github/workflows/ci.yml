@@ -42,6 +42,26 @@ jobs:
           else
             python scripts/package.py --platform "$RUNNER_OS-$RUNNER_ARCH"
           fi
+      - uses: actions/setup-node@v4
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          node-version: '24'
+      - name: Build locked Studio
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        working-directory: studio
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run build
+      - name: Package and test extracted portable Studio
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then
+            python scripts/package.py --desktop --platform "$RUNNER_OS-$RUNNER_ARCH" --windows
+          else
+            python scripts/package.py --desktop --platform "$RUNNER_OS-$RUNNER_ARCH"
+          fi
+          python scripts/test_desktop_bundle.py "dist/farsiintegrity-desktop-$RUNNER_OS-$RUNNER_ARCH.zip"
       - uses: actions/upload-artifact@v4
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         with:
