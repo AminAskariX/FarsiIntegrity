@@ -12,7 +12,9 @@ class GateTests(unittest.TestCase):
     def row(self,**changes):
         return {"head_sha":SHA,"head_branch":"main","event":"push","run_number":1,"run_attempt":1,"id":1,"status":"completed","conclusion":"success",**changes}
     def test_exact_commit_and_latest_attempt(self):
-        self.assertEqual(select_run([self.row(),self.row(head_sha="b"*40,id=2)],SHA),1)
+        self.assertEqual(select_run([self.row(),self.row(head_sha="b"*40,id=2)],SHA),{"id":1,"attempt":1})
+        self.assertEqual(select_run([self.row(),self.row(run_attempt=2)],SHA),{"id":1,"attempt":2})
+        self.assertNotEqual(select_run([self.row()],SHA),select_run([self.row(run_attempt=2)],SHA))
         for rows in [[],[self.row(head_sha="b"*40)],[self.row(event="pull_request")],[self.row(),self.row(run_number=2,id=2,status="in_progress",conclusion=None)],[self.row(),self.row(run_attempt=2,conclusion="failure")]]:
             with self.assertRaises(ValueError):select_run(rows,SHA)
 

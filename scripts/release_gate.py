@@ -23,7 +23,8 @@ def select_run(rows,sha):
     require(bool(matching),"required push run missing")
     latest=max(matching,key=lambda r:(r["run_number"],r["run_attempt"],r["id"]))
     require(latest.get("status")=="completed" and latest.get("conclusion")=="success","required push run is not successful")
-    return latest["id"]
+    require(type(latest["id"]) is int and latest["id"]>0 and type(latest["run_attempt"]) is int and latest["run_attempt"]>0,"invalid run identity")
+    return {"id":latest["id"],"attempt":latest["run_attempt"]}
 
 def hash_stream(stream,limit):
     digest=hashlib.sha256()
@@ -94,7 +95,7 @@ def run(repo,sha):
     for workflow in WORKFLOWS:
         rows=api(f"repos/{repo}/actions/workflows/{workflow}/runs?head_sha={sha}&branch=main&event=push&per_page=100")["workflow_runs"]
         runs[workflow]=select_run(rows,sha)
-    rust=runs["ci.yml"]
+    rust=runs["ci.yml"]["id"]
     artifacts=api(f"repos/{repo}/actions/runs/{rust}/artifacts?per_page=100")["artifacts"]
     expected={"farsiintegrity-"+p for p in PLATFORMS}
     require(len(artifacts)==len(expected) and {a["name"] for a in artifacts}==expected and all(not a["expired"] for a in artifacts),"missing, duplicate or expired host artifacts")
@@ -108,9 +109,9 @@ def run(repo,sha):
             hosts.append(verify_platform(directory,platform))
     require(api(f"repos/{repo}/branches/main")["commit"]["sha"]==sha,"main advanced during verification")
     # Recheck latest run attempts: rerun may have started while downloading.
-    for workflow,run_id in runs.items():
+    for workflow,identity in runs.items():
         rows=api(f"repos/{repo}/actions/workflows/{workflow}/runs?head_sha={sha}&branch=main&event=push&per_page=100")["workflow_runs"]
-        require(select_run(rows,sha)==run_id,"workflow changed during verification")
+        require(select_run(rows,sha)==identity,"workflow changed during verification")
     return {"schema_version":1,"kind":"release_readiness","repository":repo,"commit":sha,"workflow_runs":runs,"hosts":hosts,"technical_gate_passed":True,"release_published":False}
 
 def main():
