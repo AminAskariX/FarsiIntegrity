@@ -188,3 +188,6 @@ Base HEAD: a4d60aacc8385c9acd47f295c445814f08994002. Added manual read-only read
 
 ## Release run-attempt identity — 2026-12-12
 Base HEAD: 07c09469821d913bfcd5412a0fd3a4a1aa90c578. The earlier export-only Rust CI 48888142971 passed Linux and macOS cargo tests; Windows failed with `copy export sync failed` from read-only file handle. The following approval commit already switched to a writable sync handle; its Rust CI was queued at inspection. Hardened release readiness to pin both run ID and attempt number, so a same-ID rerun cannot silently replace the checked result. Added regression, docs. All six workflows at 73a51f2 previously passed. Current changes not yet fully verified; no release or tag created.
+
+## Windows migration fixture handle cleanup — 2026-12-12
+Base HEAD: d3d38eb8801af08d325c63e5a98b0123c958515b. Approval commit Rust CI 48888385834: Linux full host job succeeded including actual Rust migration tests; Windows cargo tests passed after writable sync repair, but four Python migration test cleanup operations raised WinError 32 because sqlite3 connection context managers commit/rollback without closing the connection. Explicitly close fixture connections using contextlib.closing after transaction context exit. No test bypass or production logic change. Latest CI pending; no stable release.

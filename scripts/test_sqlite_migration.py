@@ -1,4 +1,5 @@
 """Real Rust engine approval, immutable source and exclusive output regressions."""
+from contextlib import closing
 import hashlib
 import json
 import os
@@ -21,7 +22,7 @@ class MigrationTests(unittest.TestCase):
         self.source=self.root/"source.db"
         self.plan=self.root/"approval.json"
         self.output=self.root/"new.db"
-        with sqlite3.connect(self.source) as db:
+        with closing(sqlite3.connect(self.source)) as db, db:
             db.executescript("CREATE TABLE t(id INTEGER PRIMARY KEY,v TEXT CHECK(length(v)>0)); INSERT INTO t VALUES(1,'علي-private'),(2,'safe'),(3,NULL); CREATE TABLE extra(v TEXT); INSERT INTO extra VALUES('ك');")
         self.before=self.source.read_bytes()
 
@@ -56,7 +57,7 @@ class MigrationTests(unittest.TestCase):
         self.assertFalse(receipt["source_written"])
         self.assertEqual(receipt["output_sha256"],hashlib.sha256(self.output.read_bytes()).hexdigest())
         self.assertEqual(self.source.read_bytes(),self.before)
-        with sqlite3.connect(self.output) as db:
+        with closing(sqlite3.connect(self.output)) as db, db:
             self.assertEqual(db.execute("SELECT v FROM t ORDER BY id").fetchall(),[("علی-private",),("safe",),(None,)])
             self.assertEqual(db.execute("SELECT v FROM extra").fetchone(),("ك",))
             self.assertEqual(db.execute("PRAGMA integrity_check").fetchone(),("ok",))
@@ -82,13 +83,13 @@ class MigrationTests(unittest.TestCase):
         sidecar.write_bytes(b"fixture")
         self.rejected(self.apply(plan["approval_sha256"]))
         sidecar.unlink()
-        with sqlite3.connect(self.source) as db:
+        with closing(sqlite3.connect(self.source)) as db, db:
             db.execute("INSERT INTO extra VALUES('new')")
         self.rejected(self.apply(plan["approval_sha256"]))
         self.assertFalse(self.output.exists())
 
     def test_plan_refuses_semantic_collision(self):
-        with sqlite3.connect(self.source) as db:
+        with closing(sqlite3.connect(self.source)) as db, db:
             db.execute("INSERT INTO t VALUES(4,'علی-private')")
         result=self.cli("plan","--table","t","--column","v","--digits","ascii")
         self.rejected(result)
