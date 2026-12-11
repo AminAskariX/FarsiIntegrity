@@ -86,3 +86,5 @@
 - Integrate the local Python SDK with existing bounded process capture, strict report contracts and mandatory real CLI tests, including composite candidates.
 
 - Integrate authenticated loopback HTTP API with bounded request/response sizes, aggregate header/body deadlines, four connection slots and mandatory real-engine tests.
+
+- Integrate restricted MCP stdio preview with four read-only tools, bounded framing, handshake checks and mandatory real Rust composite integration tests.

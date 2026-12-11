@@ -66,3 +66,6 @@ Read-only InnoDB discovery and explicit utf8mb4 text-column audit. [MySQL guide]
 
 ### Local HTTP API
 [Authenticated read-only loopback API](docs/API_MCP.md).
+
+### MCP stdio preview
+[Read-only MCP tools](docs/API_MCP.md#mcp-stdio-compatibility-preview), targeting revision 2025-11-25.

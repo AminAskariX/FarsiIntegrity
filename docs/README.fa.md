@@ -55,3 +55,6 @@ cargo run -- audit < input.txt
 
 ### رابط HTTP محلی
 [راهنمای API فقط‌خواندنی احراز هویت‌شده](API_MCP.md).
+
+### MCP محلی
+[راهنمای پیش‌نمایش ابزارهای فقط‌خواندنی](API_MCP.md#mcp-stdio-compatibility-preview).

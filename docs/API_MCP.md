@@ -1,4 +1,4 @@
-# Local HTTP API / رابط HTTP محلی
+# Local HTTP API and MCP / رابط HTTP و MCP محلی
 
 Optional Python 3.12+ standard-library service over the trusted Rust CLI and SDK. It accepts explicit source text only; no file paths, arbitrary commands, SQL, writes, migration or automatic merges. Start on IPv4 loopback:
 
@@ -27,3 +27,16 @@ API فقط روی 127.0.0.1 و با توکن Bearer فعال است. ممیزی 
 
 **PERSIAN ROOTS. DIGITAL FUTURE.**  
 ریشه‌های ایرانی، آینده دیجیتال.
+
+## MCP stdio compatibility preview
+
+This limited implementation targets revision 2025-11-25: initialize, initialized notification, ping, tools/list and tools/call. No claim of newer protocol compatibility, complete conformance or official client testing. A trusted host launches the process; no network listener, no resources, prompts, sampling, tasks, server-initiated requests or migration tools.
+
+```json
+{"mcpServers":{"farsiintegrity":{"command":"python","args":["/absolute/path/scripts/fi_mcp.py","--binary","/absolute/path/farsiintegrity"]}}}
+```
+
+All four read-only tools accept explicit authorized source content and validated policy or column arrays. Tools require completed handshake; notifications do not run audits. JSON-RPC is newline-framed, UTF-8, max 2 MiB per request; oversized/incomplete frames close the session. Result is JSON in a text item; errors are redacted. IDs are echoed by protocol, so never put private data in IDs. The trusted host can retain or transmit source arguments. No independent stdio authentication: rely on process ownership. Use only a trusted client and explicit user consent. See [lifecycle](https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle), [tools](https://modelcontextprotocol.io/specification/2025-11-25/server/tools), [transport](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports).
+
+### فارسی
+پیش‌نمایش MCP محلی بر پایه stdio و نسخه پروتکل 2025-11-25 است. چهار ابزار فقط‌خواندنی پس از دست‌دهی فعال می‌شوند؛ هیچ ابزار تغییر داده یا دسترسی به مسیر فایل وجود ندارد. میزبان ممکن است داده ورودی را ذخیره یا منتقل کند. تنها با میزبان مورد اعتماد و مجوز صریح کاربر استفاده کنید. سازگاری با نسخه‌های جدیدتر و کلاینت رسمی هنوز اثبات نشده است.

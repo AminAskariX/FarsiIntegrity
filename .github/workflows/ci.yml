@@ -25,6 +25,7 @@ jobs:
       - run: python scripts/test_source_profile.py
       - run: python scripts/test_fi_sdk.py
       - run: python scripts/test_fi_api.py
+      - run: python scripts/test_fi_mcp.py
       - name: Build tested host binary
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: cargo build --release --locked
