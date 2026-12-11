@@ -40,3 +40,8 @@ All four read-only tools accept explicit authorized source content and validated
 
 ### فارسی
 پیش‌نمایش MCP محلی بر پایه stdio و نسخه پروتکل 2025-11-25 است. چهار ابزار فقط‌خواندنی پس از دست‌دهی فعال می‌شوند؛ هیچ ابزار تغییر داده یا دسترسی به مسیر فایل وجود ندارد. میزبان ممکن است داده ورودی را ذخیره یا منتقل کند. تنها با میزبان مورد اعتماد و مجوز صریح کاربر استفاده کنید. سازگاری با نسخه‌های جدیدتر و کلاینت رسمی هنوز اثبات نشده است.
+
+## Official client interoperability gate
+A separate host-matrix workflow installs official Python SDK version 1.29.0, whose tagged source advertises protocol 2025-11-25. It launches the actual server over stdio, negotiates the protocol, pings, lists read-only tools, and checks all four Rust operations, clean results and redacted errors. The SDK is test-only; the server remains standard-library Python. Transitive client test dependencies are not locked. No newer revision or full host compatibility is implied. See the [official SDK tag](https://github.com/modelcontextprotocol/python-sdk/tree/v1.29.0) and exact-commit CI results.
+
+آزمون مستقل سازگاری با SDK رسمی نسخه 1.29.0 به CI سه سیستم‌عامل اضافه شد. نتیجه اجرای CI ملاک تأیید است؛ پشتیبانی از تمام میزبان‌ها یا نسخه‌های جدیدتر ادعا نمی‌شود.

@@ -106,3 +106,5 @@
 - Replace yanked Serde 1.0.229 family with verified non-yanked 1.0.228, retaining separate compatible syn major versions and strict security gates.
 
 - Integrate the bounded 100 ms API admission wait, deterministic capacity/overload tests, Linux resource workload and prior measured evidence.
+
+- Add official MCP Python SDK 1.29.0 stdio interoperability gate across Linux, Windows and macOS.

@@ -173,3 +173,6 @@ Base HEAD: c95a7d0109ca7a99e3efd50207bd2918da689dd4. All four functional workflo
 
 ## Integrate locally tested resource/admission patch — 2026-12-12
 Base HEAD: d49c7ce70766ba57198bc1a402d9a2aa86580b2f. Reconciled prior local patch against current API code. Keep maximum four handlers, bounded 100 ms admission wait, deterministic brief turnover and full saturation/recovery tests in host CI. Added optional Linux resource benchmark and exact historical resource evidence. Prior local tests: both admission regressions passed with patch; initial 9000-request attempt disconnected, unmodified and patched repeats verified all 9000 responses. No causal certainty or current-HEAD performance claim. Current CI pending, no stable release.
+
+## Official MCP client interoperability gate — 2026-12-12
+Base HEAD: b8d66c35d3533f6f16135e7f04780dfe68271479. Verified official SDK v1.29.0 tagged client code and protocol 2025-11-25. Added separate least-privilege three-host workflow with test-only pinned SDK, pip check and actual stdio handshake, ping, tool discovery, four real Rust operations, clean and redacted rejection assertions. Runtime remains stdlib. Transitive client test graph not locked. New CI pending; no compatibility success claimed until verified. No stable release.
