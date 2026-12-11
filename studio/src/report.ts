@@ -127,3 +127,15 @@ export function parseSimulation(bytes:Uint8Array,exit:number):Simulation {
   if((exit===0)!==(changed===0&&collision_groups===0))throw new ReportError('status')
   return {scanned,text_rows,changed,collision_groups,rollback_verified:true}
 }
+
+
+export type ConstraintRehearsal={scanned:number;text_rows:number;changed:number;constraint_blocked:boolean;rollback_verified:true}
+export function parseConstraintRehearsal(bytes:Uint8Array,exit:number):ConstraintRehearsal{
+  const r=summaryObject(bytes,exit)
+  only(r,['schema_version','kind','copy_only','scanned','text_rows','changed','constraint_blocked','rollback_verified'])
+  if(r.kind!=='constraint_rehearsal'||r.copy_only!==true||r.rollback_verified!==true)fail()
+  const {scanned,text_rows,changed,constraint_blocked}=r
+  if(!int(scanned,0)||scanned>100000||!int(text_rows,0)||text_rows>scanned||!int(changed,0)||changed>text_rows||typeof constraint_blocked!=='boolean'||(constraint_blocked&&changed===0))fail()
+  if((exit===0)!==(changed===0&&!constraint_blocked))throw new ReportError('status')
+  return {scanned,text_rows,changed,constraint_blocked,rollback_verified:true}
+}

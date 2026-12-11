@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import zipfile
 
 def check(archive):
@@ -37,8 +38,19 @@ def check(archive):
         thread=threading.Thread(target=read,daemon=True)
         thread.start()
         try:
-            address=lines.get(timeout=15)
-            credential=lines.get(timeout=15)
+            # Cold Python/interpreter startup on macOS runners can take longer.
+            # Keep one finite startup deadline; never print the credential.
+            deadline=time.monotonic()+60
+            def ready_line():
+                try:
+                    line=lines.get(timeout=max(0.01,deadline-time.monotonic()))
+                except queue.Empty:
+                    raise AssertionError(f'launcher readiness deadline exceeded (exit={proc.poll()})') from None
+                if line is None:
+                    raise AssertionError(f'launcher closed stdout before readiness (exit={proc.poll()})')
+                return line
+            address=ready_line()
+            credential=ready_line()
             match=re.fullmatch(r'Studio: http://127\.0\.0\.1:([0-9]+)',address or '')
             assert match is not None
             token_match=re.fullmatch(r'Studio session token \(keep private\): ([A-Za-z0-9_-]{32,128})',credential or '')

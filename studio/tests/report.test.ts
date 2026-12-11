@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { parseReport, parsePlan, parseSimulation, ReportError, MAX_BYTES, MAX_ROWS } from '../src/report.ts'
+import { parseReport, parsePlan, parseSimulation, parseConstraintRehearsal, ReportError, MAX_BYTES, MAX_ROWS } from '../src/report.ts'
 const bytes=(s:string)=>new TextEncoder().encode(s)
 const line=JSON.stringify({schema_version:1,line:1,byte_offset:2,code:'unicode.arabic-letter'})
 test('aggregates known private report rows',()=>{
@@ -103,4 +103,16 @@ test('SQL metadata permits sparse physical ordinals and rejects names or values'
   for(const bad of [{...row,name:'private'},{...row,column:1601},{...row,auditable:1},{...row,column:0},{...row,raw:'private'}])assert.throws(()=>parseSqlColumns(bytes(JSON.stringify(bad)),0),ReportError)
   assert.throws(()=>parseSqlColumns(bytes(JSON.stringify(row)+'\n'+JSON.stringify(row)),0),ReportError)
   assert.throws(()=>parseSqlColumns(bytes(JSON.stringify(row)),1),ReportError)
+})
+
+
+test('full-copy constraint report distinguishes blocked changes from rollback verification',()=>{
+  const base={schema_version:1,kind:'constraint_rehearsal',copy_only:true,scanned:4,text_rows:3,changed:1,constraint_blocked:true,rollback_verified:true}
+  assert.deepEqual(parseConstraintRehearsal(bytes(JSON.stringify(base)),1),{scanned:4,text_rows:3,changed:1,constraint_blocked:true,rollback_verified:true})
+  const clean={...base,changed:0,constraint_blocked:false}
+  assert.equal(parseConstraintRehearsal(bytes(JSON.stringify(clean)),0).changed,0)
+  for(const bad of [{...base,copy_only:false},{...base,rollback_verified:false},{...base,changed:0},{...base,changed:4},{...base,constraint_blocked:1},{...base,scanned:100001},{...base,source:'private'}]){
+    assert.throws(()=>parseConstraintRehearsal(bytes(JSON.stringify(bad)),1),ReportError)
+  }
+  assert.throws(()=>parseConstraintRehearsal(bytes(JSON.stringify(base)),0),ReportError)
 })

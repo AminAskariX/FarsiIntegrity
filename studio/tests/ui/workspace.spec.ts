@@ -103,3 +103,15 @@ test('SQL metadata import displays eligibility and rejects names',async({page})=
   await expect(page.getByRole('alert')).toHaveText('Unsupported report structure.')
   await expect(page.locator('body')).not.toContainText('PRIVATE_TEST')
 })
+
+
+test('SQLite full-copy report displays constraint block without migration action',async({page})=>{
+  await page.goto('/')
+  await page.getByLabel('Switch language').click()
+  await page.getByTestId('mode').selectOption('constraints')
+  await page.getByTestId('exit').selectOption('1')
+  await page.getByTestId('file').setInputFiles({name:'rehearsal.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({schema_version:1,kind:'constraint_rehearsal',copy_only:true,scanned:2,text_rows:2,changed:1,constraint_blocked:true,rollback_verified:true}))})
+  await expect(page.getByTestId('constraint-status')).toContainText('blocked by a database constraint')
+  await expect(page.getByTestId('constraint-rollback')).toContainText('verified in report')
+  await expect(page.getByRole('button',{name:'Execute migration'})).toHaveCount(0)
+})

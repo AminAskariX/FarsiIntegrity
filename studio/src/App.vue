@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { CODES, MAX_BYTES, parseReport, parsePlan, parseSimulation, ReportError, type Code, type Report, type Plan, type Simulation } from './report.ts'
+import { CODES, MAX_BYTES, parseReport, parsePlan, parseSimulation, parseConstraintRehearsal, ReportError, type Code, type Report, type Plan, type Simulation, type ConstraintRehearsal } from './report.ts'
 import { parseSqlColumns, type SqlColumn } from './sqlColumns.ts'
 import CandidateReview from './CandidateReview.vue'
 import RuleBuilder from './RuleBuilder.vue'
@@ -15,9 +15,10 @@ const lang = ref<'fa'|'en'>('fa')
 const theme = ref<'light'|'dark'>('dark')
 const exit = ref<number>(-1)
 const report = ref<Report|null>(null)
-const mode = ref<'findings'|'plan'|'simulation'|'candidates'|'sql-columns'>('findings')
+const mode = ref<'findings'|'plan'|'simulation'|'constraints'|'candidates'|'sql-columns'>('findings')
 const plan = ref<Plan|null>(null)
 const simulation = ref<Simulation|null>(null)
+const constraints = ref<ConstraintRehearsal|null>(null)
 const error = ref('')
 const loading = ref(false)
 const filter = ref<Code|'all'>('all')
@@ -37,7 +38,7 @@ const distribution = computed(()=>CODES.flatMap(code=>{const n=report.value?.cou
 watch([lang,theme],()=>{document.documentElement.lang=lang.value;document.documentElement.dir=lang.value==='fa'?'rtl':'ltr';document.documentElement.dataset.theme=theme.value},{immediate:true})
 watch(filter,()=>page.value=1)
 watch([exit,mode],()=>clear())
-function clear(){generation++;sqlColumns.value=null;sqlPage.value=1;loading.value=false;report.value=null;plan.value=null;simulation.value=null;candidates.value=null;candidateDigest.value='';csvSpec.value='';error.value='';filter.value='all';page.value=1;if(fileInput.value)fileInput.value.value=''}
+function clear(){generation++;sqlColumns.value=null;sqlPage.value=1;loading.value=false;report.value=null;plan.value=null;simulation.value=null;constraints.value=null;candidates.value=null;candidateDigest.value='';csvSpec.value='';error.value='';filter.value='all';page.value=1;if(fileInput.value)fileInput.value.value=''}
 async function load(event:Event){
   const input=event.target as HTMLInputElement
   const file=input.files?.[0]
@@ -53,6 +54,7 @@ async function load(event:Event){
     if(mode.value==='sql-columns')sqlColumns.value=parseSqlColumns(bytes,exit.value)
     else if(mode.value==='plan')plan.value=parsePlan(bytes,exit.value)
     else if(mode.value==='simulation')simulation.value=parseSimulation(bytes,exit.value)
+    else if(mode.value==='constraints')constraints.value=parseConstraintRehearsal(bytes,exit.value)
     else if(mode.value==='candidates'){
       const parsed=parseCandidates(bytes,exit.value)
       const hash=await crypto.subtle.digest('SHA-256',bytes)
@@ -73,7 +75,7 @@ async function load(event:Event){
     <main>
       <section class="hero"><div><p class="eyebrow">DATA QUALITY / WORKSPACE</p><h1>{{t.title}}</h1><p>{{t.intro}}</p></div><div class="hero-mark" aria-hidden="true"><span></span><span></span><span></span><b>✓</b></div></section>
       <section class="panel import"><div><h2>{{t.import}}</h2><p>{{t.help}}</p></div><div class="fields">
-        <label>{{lang==='fa'?'نوع گزارش':'Report type'}}<select v-model="mode" data-testid="mode"><option value="findings">{{lang==='fa'?'یافته‌های ممیزی':'Audit findings'}}</option><option value="sql-columns">{{lang==='fa'?'ساختار ستون‌های SQL':'SQL column metadata'}}</option><option value="plan">{{lang==='fa'?'برنامه وابستگی':'Dependency plan'}}</option><option value="candidates">{{lang==='fa'?'بررسی تطابق رکوردها':'Candidate review'}}</option><option value="simulation">{{lang==='fa'?'شبیه‌سازی تراکنش':'Transaction rehearsal'}}</option></select></label>
+        <label>{{lang==='fa'?'نوع گزارش':'Report type'}}<select v-model="mode" data-testid="mode"><option value="findings">{{lang==='fa'?'یافته‌های ممیزی':'Audit findings'}}</option><option value="sql-columns">{{lang==='fa'?'ساختار ستون‌های SQL':'SQL column metadata'}}</option><option value="plan">{{lang==='fa'?'برنامه وابستگی':'Dependency plan'}}</option><option value="candidates">{{lang==='fa'?'بررسی تطابق رکوردها':'Candidate review'}}</option><option value="simulation">{{lang==='fa'?'شبیه‌سازی تراکنش':'Transaction rehearsal'}}</option><option value="constraints">{{lang==='fa'?'شبیه‌سازی محدودیت‌های SQLite':'SQLite constraint rehearsal'}}</option></select></label>
         <label>{{t.exit}}<select v-model.number="exit" data-testid="exit"><option :value="-1">—</option><option :value="0">0 · {{t.zero}}</option><option :value="1">1 · {{t.total}}</option><option :value="2">2 · Error</option></select></label>
         <label class="file">{{t.pick}}<input ref="fileInput" type="file" accept=".jsonl,.ndjson,.json,.txt" data-testid="file" :disabled="exit!==0&&exit!==1" @change="load"></label>
         <button class="secondary" @click="clear">{{t.clear}}</button>
@@ -96,6 +98,13 @@ async function load(event:Event){
           <p data-testid="rollback">{{lang==='fa'?'بازگشت در محیط موقت: تأییدشده در گزارش':'Staging rollback: verified in report'}}</p>
         </section>
       </template>
+      <section v-else-if="constraints" class="panel">
+        <h2>{{lang==='fa'?'شبیه‌سازی محدودیت‌های SQLite':'SQLite constraint rehearsal'}}</h2>
+        <p>{{lang==='fa'?'آزمون روی کپی مستقل؛ این گزارش مجوز مهاجرت یا تغییر منبع نیست.':'Independent copy only; this report does not authorize migration or source writes.'}}</p>
+        <div class="plan-grid"><article v-for="item in [{label:lang==='fa'?'رکورد بررسی‌شده':'Rows scanned',n:constraints.scanned},{label:lang==='fa'?'رکورد متنی':'Text rows',n:constraints.text_rows},{label:lang==='fa'?'تغییر پیشنهادی':'Proposed changes',n:constraints.changed}]" :key="item.label"><span>{{item.label}}</span><h3>{{number(item.n)}}</h3></article></div>
+        <p data-testid="constraint-status" role="status">{{constraints.constraint_blocked?(lang==='fa'?'تغییر پیشنهادی با محدودیت پایگاه داده مسدود شد.':'Proposed change blocked by a database constraint.'):(lang==='fa'?'در دامنه آزمون محدودیتی مانع تغییر نبود.':'No constraint blocked the proposed changes in the tested scope.')}}</p>
+        <p data-testid="constraint-rollback">{{lang==='fa'?'بازگشت ستون هدف و سلامت کپی: تأییدشده در گزارش':'Target rollback and copy integrity: verified in report'}}</p>
+      </section>
       <section v-else-if="sqlColumns" class="panel">
         <h2>{{lang==='fa'?'ساختار ستون‌های SQL':'SQL column metadata'}}</h2>
         <p>{{lang==='fa'?'فقط فراداده بدون نام؛ اتصال زنده برقرار نشده است.':'Anonymous metadata only; no live connection.'}}</p>
