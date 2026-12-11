@@ -114,3 +114,5 @@
 - Add explicit source/engine SHA-256-bound SQLite copy approval plan and receipt, exclusive output and real-engine migration regression tests.
 
 - Add read-only exact-commit technical release readiness gate with three-host artifact and benchmark verification; no automatic publication.
+
+- Independently verify approved SQLite copies against source schema, row identities, type-sensitive values and exact normalization; add mandatory end-to-end engine regression.
