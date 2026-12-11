@@ -434,8 +434,10 @@ pub fn rehearse_constraints(path: &Path, table: &str, column: &str, digits: crat
     }
     let source = open_snapshot(path)?;
     let len = std::fs::metadata(path).map_err(|_| invalid("invalid snapshot size"))?.len();
-    let page_size: u64 = db(source.query_row("PRAGMA main.page_size",[],|r| r.get(0)))?;
-    let page_count: u64 = db(source.query_row("PRAGMA main.page_count",[],|r| r.get(0)))?;
+    let page_size: i64 = db(source.query_row("PRAGMA main.page_size",[],|r| r.get(0)))?;
+    let page_count: i64 = db(source.query_row("PRAGMA main.page_count",[],|r| r.get(0)))?;
+    let page_size=u64::try_from(page_size).ok().filter(|n|*n>0).ok_or_else(||invalid("invalid SQLite page size"))?;
+    let page_count=u64::try_from(page_count).ok().filter(|n|*n>0).ok_or_else(||invalid("invalid SQLite page count"))?;
     if len>MAX_COPY_BYTES || page_size.checked_mul(page_count).filter(|n| *n<=MAX_COPY_BYTES).is_none() {
         return Err(invalid("rehearsal copy size limit exceeded"));
     }
