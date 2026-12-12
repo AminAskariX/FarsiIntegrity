@@ -13,6 +13,7 @@ on:
       - 'Cargo.toml'
       - 'Cargo.lock'
       - 'scripts/native_icon.py'
+      - 'scripts/native_linux_smoke.sh'
       - '.github/workflows/native-preview.yml'
 permissions:
   contents: read
@@ -133,6 +134,22 @@ jobs:
         run: |
           cmp native-lock-input/studio/src-tauri/Cargo.lock studio/src-tauri/Cargo.lock
           python -c "from pathlib import Path; import hashlib; root=Path('studio/src-tauri/target/release/bundle'); files=[p for p in root.rglob('*') if p.is_file() and p.suffix in ('.deb','.exe','.dmg')]; assert files; [(p.with_suffix(p.suffix+'.sha256')).write_text(hashlib.sha256(p.read_bytes()).hexdigest()+'  '+p.name+'\n',encoding='ascii') for p in files]"
+      - name: Install and smoke-test actual Linux package
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          sudo apt-get install -y xvfb xauth xdotool dbus-x11
+          mapfile -d '' packages < <(find studio/src-tauri/target/release/bundle -type f -name '*.deb' -print0)
+          test "${#packages[@]}" -eq 1
+          sudo apt-get install -y "./${packages[0]}"
+          test "$(dpkg-query -W -f='${Status}' farsi-integrity-studio)" = 'install ok installed'
+          bash scripts/native_linux_smoke.sh
+      - uses: actions/upload-artifact@v4
+        if: always() && runner.os == 'Linux'
+        with:
+          name: native-linux-startup-log
+          path: native-startup.log
+          if-no-files-found: warn
       - uses: actions/upload-artifact@v4
         with:
           name: native-preview-${{ runner.os }}-${{ runner.arch }}
