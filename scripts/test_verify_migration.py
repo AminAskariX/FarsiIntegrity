@@ -41,6 +41,11 @@ class Tests(unittest.TestCase):
         self.edit("UPDATE extra SET v=2.5"); self.rehash(); self.reject()
     def test_schema_tampering(self):
         self.edit('CREATE INDEX extra_index ON extra(v)'); self.rehash(); self.reject()
+    def test_repeated_rejections_close_temporary_databases(self):
+        self.edit('CREATE INDEX extra_index ON extra(v)'); self.rehash()
+        for _ in range(3): self.reject()
+        self.edit('DROP INDEX extra_index'); self.rehash()
+        self.assertTrue(self.check()['expected_values_verified'])
     def test_missing_row(self):
         self.edit('DELETE FROM t WHERE id=2'); self.rehash(); self.reject()
     def test_unapproved_plan(self):

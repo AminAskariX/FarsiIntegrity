@@ -197,3 +197,6 @@ Base HEAD: ce5c6522b98db672f49e1b23253c70b795dbfdae. Verified all six workflows 
 
 ## Mandatory pre-publication independent verification — 2026-12-12
 Base HEAD: 4ad8f68642b631cc2c42aeec4ccddf84d0ad6466. Integrated independent verifier into plan and apply using a private provisional receipt for the exact staged source and candidate. Reject unsupported schema or unexpected changes before plan issuance or destination creation; retain standalone post-export verification. Added generated-column-outside-target regression and redacted verifier errors. New CI pending; no latest-host success claimed. No source or production writes.
+
+## Verifier cursor lifecycle repair — 2026-12-12
+Base HEAD: 2dab8df992804206f86fa8710fb5d00e7d227a87. Studio 48891839036, PostgreSQL 48891839035, MySQL 48891838973, security 48891839013 and official MCP 48891838942 succeeded. Rust 48891838900 succeeded on Linux and macOS; Windows failed only at schema-tampering verifier regression: retained active schema cursors in the exception traceback prevented removal of the temporary database (WinError 32). Explicitly close schema, row iteration and integrity/FK cursors on both success and rejection. Added repeated rejection/recovery regression. No disabled assertions or reduced validation. New CI pending.

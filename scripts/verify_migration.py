@@ -113,17 +113,19 @@ def connect(path,deadline):
         c.setlimit(sqlite3.SQLITE_LIMIT_LENGTH,1024*1024)
         c.setlimit(sqlite3.SQLITE_LIMIT_COLUMN,MAX_COLUMNS)
         c.set_progress_handler(lambda: int(time.monotonic()>deadline),1000)
-        require(c.execute('PRAGMA integrity_check(1)').fetchall()==[('ok',)])
-        require(c.execute('PRAGMA foreign_key_check').fetchone() is None)
+        with closing(c.execute('PRAGMA integrity_check(1)')) as cursor:
+            require(cursor.fetchall()==[('ok',)])
+        with closing(c.execute('PRAGMA foreign_key_check')) as cursor:
+            require(cursor.fetchone() is None)
         return c
     except BaseException:
         c.close(); raise
 
 def compare(a,b,plan,deadline):
     schema='SELECT type,name,tbl_name,sql FROM main.sqlite_schema ORDER BY type COLLATE BINARY,name COLLATE BINARY LIMIT 8193'
-    sa=a.execute(schema); sb=b.execute(schema)
-    for i,(left,right) in enumerate(zip_longest(sa,sb),1):
-        require(i<=8192 and left is not None and left==right and left[0]!='trigger' and time.monotonic()<deadline)
+    with closing(a.execute(schema)) as sa, closing(b.execute(schema)) as sb:
+        for i,(left,right) in enumerate(zip_longest(sa,sb),1):
+            require(i<=8192 and left is not None and left==right and left[0]!='trigger' and time.monotonic()<deadline)
     for pragma in ('user_version','application_id','encoding'):
         require(a.execute('PRAGMA '+pragma).fetchone()==b.execute('PRAGMA '+pragma).fetchone())
     listing="SELECT name,type,ncol,wr FROM pragma_table_list WHERE schema='main' AND name<>'sqlite_schema' ORDER BY name COLLATE BINARY LIMIT 1025"
@@ -150,25 +152,27 @@ def compare(a,b,plan,deadline):
             left=Counter(); right=Counter()
             for c,counter in ((a,left),(b,right)):
                 n=0
-                for row in c.execute(sql):
-                    n+=1; require(n<=MAX_ROWS-total and time.monotonic()<deadline); counter[row_hash(row)]+=1
+                with closing(c.execute(sql)) as cursor:
+                    for row in cursor:
+                        n+=1; require(n<=MAX_ROWS-total and time.monotonic()<deadline); counter[row_hash(row)]+=1
             require(left==right); total+=sum(left.values()); continue
-        for old,new in zip_longest(a.execute(sql),b.execute(sql)):
-            total+=1; require(total<=MAX_ROWS and time.monotonic()<deadline and old is not None and new is not None)
-            if target:
-                target_rows+=1
-                if type(old[index]) is str:
-                    text_rows+=1
-                    require(len(old[index].encode('utf-8'))<=256*1024)
-                    proposed=normalize(old[index],plan['digits'])
-                    text_budget+=len(old[index].encode('utf-8'))+len(proposed.encode('utf-8'))
-                    require(text_budget<=16*1024*1024)
-                    require(seen.setdefault(proposed,old[index])==old[index])
-                    changed+=int(proposed!=old[index])
-                    expected=old[:index]+(proposed,)+old[index+1:]
+        with closing(a.execute(sql)) as left_rows, closing(b.execute(sql)) as right_rows:
+            for old,new in zip_longest(left_rows,right_rows):
+                total+=1; require(total<=MAX_ROWS and time.monotonic()<deadline and old is not None and new is not None)
+                if target:
+                    target_rows+=1
+                    if type(old[index]) is str:
+                        text_rows+=1
+                        require(len(old[index].encode('utf-8'))<=256*1024)
+                        proposed=normalize(old[index],plan['digits'])
+                        text_budget+=len(old[index].encode('utf-8'))+len(proposed.encode('utf-8'))
+                        require(text_budget<=16*1024*1024)
+                        require(seen.setdefault(proposed,old[index])==old[index])
+                        changed+=int(proposed!=old[index])
+                        expected=old[:index]+(proposed,)+old[index+1:]
+                    else: expected=old
                 else: expected=old
-            else: expected=old
-            require(row_hash(expected)==row_hash(new))
+                require(row_hash(expected)==row_hash(new))
     require((target_rows,text_rows,changed)==(plan['scanned'],plan['text_rows'],plan['changed']))
     return total,len([t for t in tables if t[1]=='table'])
 
