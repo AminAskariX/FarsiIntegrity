@@ -34,6 +34,29 @@ jobs:
             studio/src-tauri/Cargo.lock
             native-metadata.json
           if-no-files-found: error
+  native-security:
+    needs: resolve
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-lockfile
+          path: native-lock-input
+      - run: rustup update stable
+      - name: Install pinned RustSec auditor
+        run: cargo install cargo-audit --version 0.23.0 --locked
+      - name: Audit exact native dependency graph
+        run: cargo audit --file native-lock-input/studio/src-tauri/Cargo.lock --deny warnings --json > native-rustsec-report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-rustsec-report
+          path: native-rustsec-report.json
+          if-no-files-found: warn
   bundle:
     needs: resolve
     strategy:
