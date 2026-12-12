@@ -47,6 +47,14 @@ def fixture_http(test,profile_path,binary):
                 test.assertEqual(audit['exit'],1)
                 test.assertIn('unicode.arabic-letter',audit['report'])
                 test.assertNotIn('private',audit['report'])
+                body={'operation':'preview','profile':1,'table':'customers','column':'name','digits':'preserve'}
+                preview=run(body)
+                test.assertEqual(preview['summary'],{'schema_version':1,'kind':'sql_normalization_preview',
+                    'read_only':True,'digits':'preserve','scanned':3,'text_rows':2,'changed':1,'collision_groups':0})
+                test.assertEqual(request(server,{**body,'digits':'invalid'})[0],422)
+                test.assertEqual(request(server,{**body,'column':'id'})[0],422)
+                test.assertEqual(request(server,body,None)[0],401)
+                test.assertNotIn('private',json.dumps(preview))
                 test.assertEqual(request(server,{'operation':'audit','profile':1,'table':'customers','column':'id'})[0],422)
                 test.assertEqual(request(server,{'operation':'list'},None)[0],401)
             finally:
@@ -71,6 +79,19 @@ class RegistryTests(unittest.TestCase):
             self.assertEqual(discover.call_count,1)
         with self.assertRaises(InvalidSource):SourceRegistry([self.path]*9)
         with self.assertRaises(InvalidSource):self.registry.dispatch(b'{"operation":"list","operation":"list"}',sys.executable)
+    def test_preview_strict_contract(self):
+        def dispatch(body):return self.registry.dispatch(json.dumps(body).encode(),sys.executable)
+        body={'operation':'preview','profile':1,'table':'customers','column':'name','digits':'ascii'}
+        summary={'schema_version':1,'kind':'sql_normalization_preview','read_only':True,'digits':'ascii',
+                 'scanned':2,'text_rows':2,'changed':1,'collision_groups':1}
+        with patch('source_profile.pg.preview',return_value=summary) as preview:
+            self.assertEqual(dispatch(body)['summary'],summary)
+            preview.assert_called_once_with(sys.executable,'fixture','customers','name','ascii')
+            for invalid in [{**body,'digits':'invalid'},{**body,'digits':True},{**body,'sql':'UPDATE'},
+                            {**body,'column':'bad;sql'},{**body,'profile':True},
+                            {k:v for k,v in body.items() if k!='digits'}]:
+                with self.assertRaises(InvalidSource):dispatch(invalid)
+            self.assertEqual(preview.call_count,1)
     def test_http_session_and_rejected_paths(self):
         dist=Path(self.temp.name)
         (dist/'index.html').write_text('fixture',encoding='utf-8')
