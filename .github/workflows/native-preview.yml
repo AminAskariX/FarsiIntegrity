@@ -14,6 +14,8 @@ on:
       - 'Cargo.lock'
       - 'scripts/native_icon.py'
       - 'scripts/native_linux_smoke.sh'
+      - 'scripts/native_windows_smoke.ps1'
+      - 'scripts/native_macos_smoke.sh'
       - '.github/workflows/native-preview.yml'
 permissions:
   contents: read
@@ -109,11 +111,11 @@ jobs:
       - name: Create native icon resources
         working-directory: studio
         run: cargo tauri icon src-tauri/native-icon.png
-      - name: Record actual host dependency graph
+      - name: Record host dependency graph with release custom-protocol feature
         shell: bash
         run: |
-          cargo tree --locked --manifest-path studio/src-tauri/Cargo.toml --edges normal,build --prefix none --format '{p}' > native-host-dependencies.txt
-          cargo tree --locked --manifest-path studio/src-tauri/Cargo.toml --edges normal,build,features > native-host-features.txt
+          cargo tree --locked --manifest-path studio/src-tauri/Cargo.toml --features custom-protocol --edges normal,build --prefix none --format '{p}' > native-host-dependencies.txt
+          cargo tree --locked --manifest-path studio/src-tauri/Cargo.toml --features custom-protocol --edges normal,build,features > native-host-features.txt
           python -c "from pathlib import Path; import json, re, hashlib; p=Path('native-host-dependencies.txt'); b=p.read_bytes(); lines=b.decode('utf-8').splitlines(); assert any(s.startswith('farsiintegrity-desktop v') for s in lines); matches=[s for s in lines if re.match(r'^chrono v',s)]; print(json.dumps({'schema_version':1,'chrono_in_host_normal_build_graph':bool(matches),'matches':matches,'lock_sha256':hashlib.sha256(Path('studio/src-tauri/Cargo.lock').read_bytes()).hexdigest(),'graph_sha256':hashlib.sha256(b).hexdigest()}))" > native-host-dependency-evidence.json
       - uses: actions/upload-artifact@v4
         if: always()
@@ -149,6 +151,20 @@ jobs:
         with:
           name: native-linux-startup-log
           path: native-startup.log
+          if-no-files-found: warn
+      - name: Install and smoke-test actual Windows package
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/native_windows_smoke.ps1
+      - name: Mount, copy and smoke-test actual macOS package
+        if: runner.os == 'macOS'
+        shell: bash
+        run: bash scripts/native_macos_smoke.sh
+      - uses: actions/upload-artifact@v4
+        if: always() && runner.os == 'macOS'
+        with:
+          name: native-macos-startup-log
+          path: native-macos-startup.log
           if-no-files-found: warn
       - uses: actions/upload-artifact@v4
         with:
