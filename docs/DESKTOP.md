@@ -19,3 +19,8 @@ On Windows use py -3.12 if needed. The launcher binds to an available IPv4 loopb
 
 **PERSIAN ROOTS. DIGITAL FUTURE.**  
 ریشه‌های ایرانی، آینده دیجیتال.
+
+## Native Tauri offline preview / پیش‌نمایش بومی آفلاین
+The separate `studio/src-tauri` application embeds the existing built Studio, without a Python server or browser tab. It supports offline report import, rule composition and candidate review; direct live auditing, SQL profiles and migration remain available only in the existing portable/CLI workflows. No native IPC commands, plugins, permissions, network connection or arbitrary filesystem access are granted; the WebView restricts navigation to embedded origins and denies new windows. File inputs are user-mediated by the WebView. Tauri 2.13.0 and tauri-build 2.8.0 are pinned, with a separate native lockfile bootstrap artifact; once retrieved and verified the lockfile must be committed. Native preview CI builds unsigned NSIS (Windows), DEB (Linux) and DMG (macOS) artifacts using the same resolved lockfile, not stable releases. Independent installation/UI tests, native dependency security audit, code signing/notarization and live engine integration remain. System WebView prerequisites apply. See https://v2.tauri.app/start/prerequisites/ and https://v2.tauri.app/distribute/.
+
+نسخه بومی اولیه رابط فعلی را در پنجره سیستم‌عامل اجرا می‌کند و برای مشاهده گزارش‌های محلی به پایتون یا تب مرورگر نیاز ندارد. ممیزی مستقیم و منابع SQL هنوز از مسیر قابل حمل اجرا می‌شوند. ساخت نصب‌کننده‌های آزمایشی بدون امضای دیجیتال در CI تعریف شده است؛ تا دریافت نتیجه آزمون و قفل وابستگی‌ها، نصب‌کننده تأییدشده محسوب نمی‌شود.

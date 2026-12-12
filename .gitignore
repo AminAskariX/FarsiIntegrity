@@ -10,3 +10,9 @@ __pycache__/
 /studio/dist/
 /studio/test-results/
 /studio/playwright-report/
+
+/studio/src-tauri/target/
+/studio/src-tauri/icons/
+/studio/src-tauri/native-icon.png
+/studio/src-tauri/gen/
+/native-lock-input/

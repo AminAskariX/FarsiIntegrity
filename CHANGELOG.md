@@ -118,3 +118,5 @@
 - Independently verify approved SQLite copies against source schema, row identities, type-sensitive values and exact normalization; add mandatory end-to-end engine regression.
 
 - Require independent candidate verification in both SQLite migration planning and application before publishing a new file.
+
+- Add isolated native Tauri offline Studio preview and unsigned three-host installer build pipeline; no native shell, filesystem or network privileges.

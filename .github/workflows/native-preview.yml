@@ -1,0 +1,100 @@
+name: Native Tauri offline preview
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'studio/src-tauri/**'
+      - 'scripts/native_icon.py'
+      - '.github/workflows/native-preview.yml'
+permissions:
+  contents: read
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: rustup update stable
+      - name: Resolve native lockfile once if not yet checked in
+        run: |
+          if [ ! -f studio/src-tauri/Cargo.lock ]; then
+            cargo generate-lockfile --manifest-path studio/src-tauri/Cargo.toml
+          fi
+          cargo metadata --locked --no-deps --format-version 1 --manifest-path studio/src-tauri/Cargo.toml > native-metadata.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-lockfile
+          path: |
+            studio/src-tauri/Cargo.lock
+            native-metadata.json
+          if-no-files-found: error
+  bundle:
+    needs: resolve
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            bundle: deb
+          - os: windows-latest
+            bundle: nsis
+          - os: macos-latest
+            bundle: dmg
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-lockfile
+          path: native-lock-input
+      - name: Use same resolved lockfile on all hosts
+        shell: bash
+        run: cp native-lock-input/studio/src-tauri/Cargo.lock studio/src-tauri/Cargo.lock
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Linux WebKit dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf xdg-utils
+      - run: rustup update stable
+      - name: Install pinned Tauri CLI
+        run: cargo install tauri-cli --version 2.13.0 --locked
+      - name: Build locked Studio
+        working-directory: studio
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run build
+      - run: python scripts/native_icon.py
+      - name: Create native icon resources
+        working-directory: studio
+        run: cargo tauri icon src-tauri/native-icon.png
+      - name: Native origin tests
+        run: cargo test --locked --manifest-path studio/src-tauri/Cargo.toml
+      - name: Build unsigned native preview installer
+        working-directory: studio
+        run: cargo tauri build --ci --bundles ${{ matrix.bundle }} -- --locked
+      - name: Hash installers and verify lock stayed unchanged
+        shell: bash
+        run: |
+          cmp native-lock-input/studio/src-tauri/Cargo.lock studio/src-tauri/Cargo.lock
+          python -c "from pathlib import Path; import hashlib; root=Path('studio/src-tauri/target/release/bundle'); files=[p for p in root.rglob('*') if p.is_file() and p.suffix in ('.deb','.exe','.dmg')]; assert files; [(p.with_suffix(p.suffix+'.sha256')).write_text(hashlib.sha256(p.read_bytes()).hexdigest()+'  '+p.name+'\n',encoding='ascii') for p in files]"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-preview-${{ runner.os }}-${{ runner.arch }}
+          path: |
+            studio/src-tauri/target/release/bundle/**/*.deb
+            studio/src-tauri/target/release/bundle/**/*.exe
+            studio/src-tauri/target/release/bundle/**/*.dmg
+            studio/src-tauri/target/release/bundle/**/*.sha256
+          if-no-files-found: error
+          retention-days: 14

@@ -1,0 +1,8 @@
+{
+  "identifier": "offline-main",
+  "description": "Offline main window; no native IPC permissions",
+  "windows": [
+    "main"
+  ],
+  "permissions": []
+}

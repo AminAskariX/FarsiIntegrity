@@ -10,7 +10,8 @@ Implementation milestones and release gates are separate; an initial implementat
 - [x] Bilingual Studio, rule builder, Python SDK and bounded local HTTP/MCP previews.
 - [x] Studio local session authentication; SQL source manager implementation (latest CI still required).
 - [x] Portable browser-based desktop distribution implementation (latest extracted-bundle CI still required).
-- [ ] Native Tauri installers and independent host installation tests.
+- [x] Restricted offline Tauri viewer and unsigned native installer CI implementation (first build pending).
+- [ ] Commit native dependency lock, audit native graph, verify installers and actual UI/installation, and integrate local engine safely.
 - [x] Restricted full-copy SQLite constraint rehearsal implementation (CI required; unsupported side-effecting schemas rejected).
 - [x] Restricted SHA-256-bound approval and new-file SQLite copy migration implemented (CI required; never replaces original).
 - [ ] Production migration across engines, independent authorization, stable row identities and operational recovery.
