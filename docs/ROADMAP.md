@@ -10,8 +10,10 @@ Implementation milestones and release gates are separate; an initial implementat
 - [x] Bilingual Studio, rule builder, Python SDK and bounded local HTTP/MCP previews.
 - [x] Studio local session authentication; SQL source manager implementation (latest CI still required).
 - [x] Portable browser-based desktop distribution implementation (latest extracted-bundle CI still required).
-- [x] Restricted offline Tauri viewer and unsigned native installer CI implementation (first build pending).
-- [ ] Commit native dependency lock, audit native graph, verify installers and actual UI/installation, and integrate local engine safely.
+- [x] Restricted offline Tauri viewer, bounded Rust native audit IPC and unsigned native installer builds on Linux, Windows and macOS.
+- [x] Committed native Cargo.lock and independently verified installer archives/checksums on all three hosts.
+- [x] Implement native installed-package smoke gates for Linux, Windows and macOS; actual results still required.
+- [ ] Resolve full-lock RustSec maintenance advisory, confirm release-feature host graphs, verify actual installation and WebView IPC, and review native signing/provenance.
 - [x] Restricted full-copy SQLite constraint rehearsal implementation (CI required; unsupported side-effecting schemas rejected).
 - [x] Restricted SHA-256-bound approval and new-file SQLite copy migration implemented (CI required; never replaces original).
 - [ ] Production migration across engines, independent authorization, stable row identities and operational recovery.
