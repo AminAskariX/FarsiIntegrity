@@ -7,7 +7,7 @@ import re
 import subprocess
 import sys
 
-from db_audit import MAX_ROWS, MAX_TEXT, InvalidSource, require, client, audit_rows, column_report, bounded
+from db_audit import MAX_ROWS, MAX_TEXT, InvalidSource, require, client, audit_rows, column_report, bounded, normalization_preview
 
 MAX_TABLES = 1024
 
@@ -62,7 +62,7 @@ AND has_column_privilege(c.oid,a.attnum,'SELECT')
 ORDER BY a.attnum LIMIT 1601;""")
     return column_report(rows,1600,names)
 
-def audit(psql,binary,schema,table,column):
+def text_rows(psql,schema,table,column):
     s,t,c=map(identifier,(schema,table,column))
     require(schema.lower() not in ("pg_catalog","information_schema") and not schema.lower().startswith("pg_"))
     # Check metadata in the same read-only transaction. Only ordinary tables and
@@ -86,7 +86,13 @@ FROM ONLY {s}.{t} LIMIT {MAX_ROWS+1};
 SELECT json_build_object('kind','unsupported');
 \endif
 """)
-    return audit_rows(rows,binary)
+    return rows
+
+def audit(psql,binary,schema,table,column):
+    return audit_rows(text_rows(psql,schema,table,column),binary)
+
+def preview(psql,schema,table,column,digits):
+    return normalization_preview(text_rows(psql,schema,table,column),digits)
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
@@ -102,8 +108,16 @@ def main():
     a.add_argument("--table",required=True)
     a.add_argument("--column",required=True)
     a.add_argument("--binary",type=Path,required=True)
+    p=sub.add_parser("preview")
+    p.add_argument("--table",required=True)
+    p.add_argument("--column",required=True)
+    p.add_argument("--digits",required=True,choices=("preserve","ascii","persian"))
     args=parser.parse_args()
     try:
+        if args.command=="preview":
+            report=preview(args.psql,args.schema,args.table,args.column,args.digits)
+            print(json.dumps(report,ensure_ascii=True,separators=(",",":")))
+            return int(report["changed"]>0 or report["collision_groups"]>0)
         if args.command!="columns":
             result=discover(args.psql,args.schema,args.names) if args.command=="discover" else audit(args.psql,args.binary,args.schema,args.table,args.column)
         if args.command=="columns":
