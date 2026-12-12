@@ -22,6 +22,31 @@ class MySQLTests(unittest.TestCase):
         self.assertEqual(result[0]["code"],"unicode.arabic-letter")
         self.assertNotIn("private",json.dumps(result))
         self.assertEqual(query(MYSQL,DEFAULTS,"SELECT JSON_OBJECT('n',COUNT(*)) FROM fixture.customers WHERE BINARY name=BINARY 'علي-private';"),[{"n":1}])
+    def test_normalization_preview_real_database(self):
+        from mysql_adapter import preview
+        result=preview(MYSQL,DEFAULTS,"fixture","customers","name","preserve")
+        self.assertEqual(result,{"schema_version":1,"kind":"sql_normalization_preview",
+            "read_only":True,"digits":"preserve","scanned":3,"text_rows":2,
+            "changed":1,"collision_groups":0})
+        self.assertNotIn("private",json.dumps(result))
+        for table,column in [("customer_view","name"),("customers","id"),("large","name"),("oversize","name")]:
+            with self.assertRaises(InvalidSource):
+                preview(MYSQL,DEFAULTS,"fixture",table,column,"ascii")
+
+    def test_normalization_preview_collision_and_digit_policies(self):
+        from db_audit import normalization_preview
+        rows=[{"kind":"text","value":s} for s in ("ك١","ک۱","ک1","ک1","می‌رود")]
+        rows.append({"kind":"null"})
+        for policy,changed in [("ascii",2),("persian",3),("preserve",1)]:
+            result=normalization_preview(rows,policy)
+            self.assertEqual(result["changed"],changed)
+            self.assertEqual(result["collision_groups"],0 if policy=="preserve" else 1)
+            self.assertEqual(result["scanned"],6)
+            self.assertEqual(result["text_rows"],5)
+        for rows_bad in [[{"kind":"oversize"}],[{"kind":"text","value":"x"*4097}],[{"kind":"null"}]*1001]:
+            with self.assertRaises(InvalidSource):
+                normalization_preview(rows_bad,"ascii")
+
     def test_column_discovery(self):
         result=columns(MYSQL,DEFAULTS,"fixture","customers")
         self.assertEqual(result,[{"schema_version":1,"column":1,"auditable":False},
