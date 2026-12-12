@@ -18,3 +18,13 @@ Discovery lists ordinary tables with SELECT privilege, with optional names. Audi
 
 **PERSIAN ROOTS. DIGITAL FUTURE.**  
 ریشه‌های ایرانی، آینده دیجیتال.
+
+## Read-only normalization preview / پیش‌نمایش نرمال‌سازی
+
+```sh
+python scripts/postgres_adapter.py --psql /usr/bin/psql --schema public preview --table customers --column name --digits preserve
+```
+
+Explicit digit policy: preserve, ascii or persian. The same conservative letter/digit mapping as the Rust core is implemented in the adapter for this counts-only preview. Reports scanned rows, non-null text rows, proposed changes and groups of distinct original strings that normalize to the same exact Unicode string. Existing exact duplicates alone do not count as collisions. No values, keys, SQL updates or approval tokens are returned. This is not a migration execution or a database collation/constraint simulation; source must be trusted and static, with the same limits and read-only transaction rules as audit. Exit 0 no changes, 1 changes/collisions, 2 invalid or incomplete operation. Never use this preview as authorization to update a source.
+
+سیاست ارقام صریحاً تعیین می‌شود: حفظ، ASCII یا فارسی. پیش‌نمایش تعداد رکوردهای بررسی‌شده، متن‌های غیر NULL، تغییرات پیشنهادی و گروه‌های برخورد حاصل از نرمال‌سازی را بدون انتشار مقدار یا شناسه گزارش می‌کند. تکرار دقیق موجود به‌تنهایی برخورد نیست. این بررسی فقط‌خواندنی، محدود و مبتنی بر برابری دقیق رشته است؛ جایگزین بررسی collation، محدودیت‌های واقعی مقصد، شناسه پایدار، مجوز مهاجرت یا تراکنش نوشتنی نیست. خروج ۲ یعنی عملیات نامعتبر یا ناقص.
