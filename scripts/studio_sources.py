@@ -24,8 +24,8 @@ class SourceRegistry:
         if op=='list':
             require(set(request)=={'operation'})
             return {**base,'profiles':[{'id':i,'engine':p['engine']} for i,p in enumerate(self._profiles,1)]}
-        require(op in ('discover','columns','audit'))
-        keys={'operation','profile'}|({'table'} if op!='discover' else set())|({'column'} if op=='audit' else set())
+        require(op in ('discover','columns','audit','preview'))
+        keys={'operation','profile'}|({'table'} if op!='discover' else set())|({'column'} if op in ('audit','preview') else set())|({'digits'} if op=='preview' else set())
         require(set(request)==keys)
         index=request['profile']
         require(type(index) is int and 1<=index<=len(self._profiles))
@@ -46,6 +46,10 @@ class SourceRegistry:
         if op=='columns':
             rows=adapter.columns(*args,p['schema'],request['table'],True)
             return {**base,'columns':[r for r in rows if IDENTIFIER.fullmatch(r['name'])]}
+        if op=='preview':
+            require(type(request['digits']) is str and request['digits'] in ('preserve','ascii','persian'))
+            summary=adapter.preview(*args,p['schema'],request['table'],request['column'],request['digits'])
+            return {**base,'summary':summary}
         rows=source_profile.execute(p,'audit',request['table'],request['column'],Path(binary).absolute())
         return {**base,'exit':int(bool(rows)),
                 'report':''.join(json.dumps(r,ensure_ascii=True,separators=(',',':'))+'\n' for r in rows)}
