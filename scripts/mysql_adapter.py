@@ -5,7 +5,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
-from db_audit import MAX_ROWS, MAX_TEXT, InvalidSource, require, client, audit_rows, column_report, bounded
+from db_audit import MAX_ROWS, MAX_TEXT, InvalidSource, require, client, audit_rows, column_report, bounded, normalization_preview
 
 MAX_TABLES=1024
 SYSTEM_SCHEMAS={"mysql","sys","performance_schema","information_schema"}
@@ -66,7 +66,7 @@ AND FIND_IN_SET('select',c.PRIVILEGES)>0
 ORDER BY c.ORDINAL_POSITION LIMIT 1018;""")
     return column_report(rows,1017,names)
 
-def audit(mysql,defaults,binary,schema,table,column):
+def text_rows(mysql,defaults,schema,table,column):
     s=schema_identifier(schema)
     t,c=map(identifier,(table,column))
     # Separate metadata transaction; requires a trusted static schema without concurrent DDL.
@@ -84,7 +84,13 @@ SELECT CASE WHEN {c} IS NULL THEN JSON_OBJECT('kind','null')
 WHEN OCTET_LENGTH({c})>{MAX_TEXT} THEN JSON_OBJECT('kind','oversize')
 ELSE JSON_OBJECT('kind','text','value',{c}) END
 FROM {s}.{t} LIMIT {MAX_ROWS+1};""")
-    return audit_rows(rows,binary)
+    return rows
+
+def audit(mysql,defaults,binary,schema,table,column):
+    return audit_rows(text_rows(mysql,defaults,schema,table,column),binary)
+
+def preview(mysql,defaults,schema,table,column,digits):
+    return normalization_preview(text_rows(mysql,defaults,schema,table,column),digits)
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
@@ -101,8 +107,16 @@ def main():
     a.add_argument("--table",required=True)
     a.add_argument("--column",required=True)
     a.add_argument("--binary",type=Path,required=True)
+    p=sub.add_parser("preview")
+    p.add_argument("--table",required=True)
+    p.add_argument("--column",required=True)
+    p.add_argument("--digits",required=True,choices=("preserve","ascii","persian"))
     args=parser.parse_args()
     try:
+        if args.command=="preview":
+            report=preview(args.mysql,args.defaults,args.schema,args.table,args.column,args.digits)
+            print(json.dumps(report,ensure_ascii=True,separators=(",",":")))
+            return int(report["changed"]>0 or report["collision_groups"]>0)
         if args.command!="columns":
             result=discover(args.mysql,args.defaults,args.schema,args.names) if args.command=="discover" else audit(args.mysql,args.defaults,args.binary,args.schema,args.table,args.column)
         if args.command=="columns":
