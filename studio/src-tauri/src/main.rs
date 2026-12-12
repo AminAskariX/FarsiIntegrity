@@ -26,7 +26,7 @@ fn main() {
                 .inner_size(1180.0, 800.0)
                 .min_inner_size(720.0, 520.0)
                 .devtools(false)
-                .drag_and_drop(false)
+                .disable_drag_drop_handler()
                 .on_navigation(|url| allowed_origin(
                     url.scheme(), url.host_str(), url.port().is_some(),
                     !url.username().is_empty() || url.password().is_some()
