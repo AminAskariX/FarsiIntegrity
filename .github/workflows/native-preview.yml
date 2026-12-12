@@ -1,9 +1,13 @@
-name: Native Tauri offline preview
+name: Native Tauri preview
 on:
   workflow_dispatch:
   push:
     paths:
       - 'studio/src-tauri/**'
+      - 'studio/src/**'
+      - 'src/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
       - 'scripts/native_icon.py'
       - '.github/workflows/native-preview.yml'
 permissions:
@@ -78,7 +82,7 @@ jobs:
       - name: Create native icon resources
         working-directory: studio
         run: cargo tauri icon src-tauri/native-icon.png
-      - name: Native origin tests
+      - name: Native origin tests and core linkage
         run: cargo test --locked --manifest-path studio/src-tauri/Cargo.toml
       - name: Build unsigned native preview installer
         working-directory: studio

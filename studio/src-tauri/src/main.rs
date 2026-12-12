@@ -11,9 +11,15 @@ fn allowed_origin(scheme: &str, host: Option<&str>, has_port: bool, credentials:
     )
 }
 
+#[tauri::command]
+fn native_audit(mode: String, source: String, schema: Option<String>) -> Result<serde_json::Value, &'static str> {
+    farsiintegrity::native_audit::report(&mode, &source, schema.as_deref())
+}
+
 fn main() {
-    // No invoke handler, plugins, shell, filesystem scope, or local HTTP server.
+    // One fixed read-only command; no plugins, shell, filesystem scope or HTTP server.
     tauri::Builder::default()
+        .invoke_handler(tauri::generate_handler![native_audit])
         .setup(|app| {
             WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
                 .title("FarsiIntegrity Studio")

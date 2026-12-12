@@ -8,9 +8,9 @@
   },
   "app": {
     "windows": [],
-    "withGlobalTauri": false,
+    "withGlobalTauri": true,
     "security": {
-      "csp": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'",
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src ipc: http://ipc.localhost https://ipc.localhost; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'",
       "capabilities": [
         "offline-main"
       ]
@@ -27,7 +27,7 @@
       "icons/icon.ico"
     ],
     "category": "DeveloperTool",
-    "shortDescription": "Offline Persian data integrity report viewer",
-    "longDescription": "FarsiIntegrity Studio native preview. Review local integrity reports and candidate groups without external uploads."
+    "shortDescription": "Native Persian data integrity workspace",
+    "longDescription": "Local report inspection and bounded direct Rust audit; no external uploads."
   }
 }

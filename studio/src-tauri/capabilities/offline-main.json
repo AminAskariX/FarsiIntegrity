@@ -1,8 +1,10 @@
 {
   "identifier": "offline-main",
-  "description": "Offline main window; no native IPC permissions",
+  "description": "Only the local main window may request the fixed read-only audit.",
   "windows": [
     "main"
   ],
-  "permissions": []
+  "permissions": [
+    "allow-native-audit"
+  ]
 }

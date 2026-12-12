@@ -5,6 +5,9 @@ import { parseSqlColumns, type SqlColumn } from './sqlColumns.ts'
 import CandidateReview from './CandidateReview.vue'
 import RuleBuilder from './RuleBuilder.vue'
 import LocalAudit from './LocalAudit.vue'
+import NativeAudit from './NativeAudit.vue'
+import {nativeBridge} from './native.ts'
+const native=!!nativeBridge()
 import { parseCandidates, type Candidates } from './candidates.ts'
 const sqlColumns = ref<SqlColumn[]|null>(null)
 const sqlPage = ref(1)
@@ -116,7 +119,7 @@ async function load(event:Event){
       <CandidateReview v-else-if="candidates" :key="generation" :report="candidates" :digest="candidateDigest" :lang="lang"/>
       <section v-else class="panel empty"><div class="empty-icon" aria-hidden="true">◎</div><h2>{{t.empty}}</h2><p>{{t.note}}</p></section>
       <RuleBuilder :key="generation" :lang="lang" @apply="csvSpec=$event"/>
-      <LocalAudit :key="generation" :lang="lang" :schema="csvSpec"/>
+      <NativeAudit v-if="native" :key="generation" :lang="lang" :schema="csvSpec"/><LocalAudit v-else :key="generation" :lang="lang" :schema="csvSpec"/>
     </main>
     <footer><span>م. امین عسکری | AminAskariX.ir</span><span>PERSIAN ROOTS. DIGITAL FUTURE.</span></footer>
   </div>
