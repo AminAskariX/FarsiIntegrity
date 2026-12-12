@@ -88,3 +88,30 @@ def column_report(rows,limit,names=False):
         result.append({"schema_version":1,"column":ordinal,"auditable":bool(flag),
                        **({"name":name} if names else {})})
     return result
+
+
+def normalization_preview(rows, digits):
+    """Counts-only bytewise preview; no SQL writes or stable row identities."""
+    require(digits in ("preserve","ascii","persian") and len(rows)<=MAX_ROWS)
+    mapping={"ي":"ی","ى":"ی","ك":"ک"}
+    if digits!="preserve":
+        target="0123456789" if digits=="ascii" else "۰۱۲۳۴۵۶۷۸۹"
+        for alphabet in ("0123456789","۰۱۲۳۴۵۶۷۸۹","٠١٢٣٤٥٦٧٨٩"):
+            mapping.update(zip(alphabet,target))
+    translation=str.maketrans(mapping)
+    groups={}
+    text_rows=changed=0
+    for row in rows:
+        require(isinstance(row,dict))
+        if row=={"kind":"null"}:
+            continue
+        require(set(row)=={"kind","value"} and row["kind"]=="text" and isinstance(row["value"],str))
+        value=row["value"]
+        require(len(value.encode("utf-8"))<=MAX_TEXT)
+        proposed=value.translate(translation)
+        text_rows+=1
+        changed+=int(value!=proposed)
+        groups.setdefault(proposed,set()).add(value)
+    return {"schema_version":1,"kind":"sql_normalization_preview","read_only":True,
+            "digits":digits,"scanned":len(rows),"text_rows":text_rows,"changed":changed,
+            "collision_groups":sum(len(originals)>1 for originals in groups.values())}
