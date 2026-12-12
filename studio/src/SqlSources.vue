@@ -9,6 +9,9 @@ const open=ref(false),busy=ref(false),failed=ref(false),loaded=ref(false)
 const profiles=ref<Profile[]>([]),tables=ref<Table[]>([]),columns=ref<Column[]>([])
 const selectedProfile=ref(0),table=ref(''),column=ref('')
 const tablesLoaded=ref(false),columnsLoaded=ref(false)
+type Preview={scanned:number;text_rows:number;changed:number;collision_groups:number}
+const digits=ref<'preserve'|'ascii'|'persian'>('preserve')
+const preview=ref<Preview|null>(null)
 const report=ref<Report|null>(null),page=ref(1)
 const fa=computed(()=>props.lang==='fa')
 const available=computed(()=>/^[A-Za-z0-9_-]{32,128}$/.test(props.sessionToken))
@@ -16,7 +19,7 @@ const pages=computed(()=>Math.max(1,Math.ceil((report.value?.findings.length??0)
 let generation=0
 let controller:AbortController|null=null
 function cancel(){generation++;controller?.abort();controller=null;busy.value=false;failed.value=false}
-function clearReport(){report.value=null;page.value=1}
+function clearReport(){report.value=null;preview.value=null;page.value=1}
 function clearColumns(){column.value='';columns.value=[];columnsLoaded.value=false;clearReport()}
 function clearTables(){table.value='';tables.value=[];tablesLoaded.value=false;clearColumns()}
 function clear(){cancel();profiles.value=[];selectedProfile.value=0;loaded.value=false;clearTables()}
@@ -26,7 +29,7 @@ function toggle(){open.value=!open.value;if(!open.value)clear()}
 const safeName=(v:unknown):v is string=>typeof v==='string'&&/^[A-Za-z_][A-Za-z0-9_]{0,62}$/.test(v)
 const integer=(v:unknown,max:number):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>0&&v<=max
 function ensure(v:unknown):asserts v{if(!v)throw new Error('invalid source response')}
-async function run(operation:'list'|'discover'|'columns'|'audit'){
+async function run(operation:'list'|'discover'|'columns'|'audit'|'preview'){
   if(!available.value||busy.value)return
   if(operation==='list')clear()
   else if(operation==='discover')clearTables()
@@ -42,13 +45,14 @@ async function run(operation:'list'|'discover'|'columns'|'audit'){
       ensure(profiles.value.some(p=>p.id===selectedProfile.value))
       body.profile=selectedProfile.value
     }
-    if(operation==='columns'||operation==='audit'){
+    if(operation==='columns'||operation==='audit'||operation==='preview'){
       ensure(tables.value.some(t=>t.name===table.value))
       body.table=table.value
     }
-    if(operation==='audit'){
+    if(operation==='audit'||operation==='preview'){
       ensure(columns.value.some(c=>c.name===column.value&&c.auditable))
       body.column=column.value
+      if(operation==='preview')body.digits=digits.value
     }
     const response=await fetch('/api/sources',{method:'POST',headers:{'Content-Type':'application/json','X-FarsiIntegrity-Local':'1','X-FarsiIntegrity-Session':props.sessionToken},body:JSON.stringify(body),credentials:'omit',cache:'no-store',redirect:'error',signal:controller.signal})
     ensure(response.ok&&response.headers.get('X-FarsiIntegrity-Bridge')==='1')
@@ -69,6 +73,13 @@ async function run(operation:'list'|'discover'|'columns'|'audit'){
       ensure(Array.isArray(data.columns)&&data.columns.length<=1600&&data.columns.every((c:Column)=>c.schema_version===1&&integer(c.column,1600)&&safeName(c.name)&&typeof c.auditable==='boolean'))
       columns.value=data.columns.map((c:Column)=>({schema_version:1,column:c.column,name:c.name,auditable:c.auditable}))
       columnsLoaded.value=true
+    }else if(operation==='preview'){
+      const s=data.summary
+      ensure(s&&typeof s==='object'&&!Array.isArray(s)&&Object.keys(s).length===8)
+      ensure(s.schema_version===1&&s.kind==='sql_normalization_preview'&&s.read_only===true&&s.digits===body.digits)
+      ensure([s.scanned,s.text_rows,s.changed,s.collision_groups].every(n=>Number.isSafeInteger(n)&&n>=0))
+      ensure(s.scanned<=1000&&s.text_rows<=s.scanned&&s.changed<=s.text_rows&&s.collision_groups<=s.changed&&s.collision_groups<=Math.floor(s.text_rows/2))
+      preview.value={scanned:s.scanned,text_rows:s.text_rows,changed:s.changed,collision_groups:s.collision_groups}
     }else{
       ensure(typeof data.report==='string'&&(data.exit===0||data.exit===1))
       report.value=parseReport(new TextEncoder().encode(data.report),data.exit)
@@ -95,11 +106,21 @@ async function run(operation:'list'|'discover'|'columns'|'audit'){
         <p v-if="columnsLoaded&&!columns.length">{{fa?'ستون قابل مشاهده یافت نشد.':'No visible columns.'}}</p>
         <template v-if="columns.length">
           <label>{{fa?'ستون متنی':'Text column'}}<select data-testid="sources-column" v-model="column" @change="clearReport()" :disabled="busy"><option value="">—</option><option v-for="c in columns" :key="c.column" :value="c.name" :disabled="!c.auditable">{{c.name}}{{c.auditable?'':' · ×'}}</option></select></label>
+          <label>{{fa?'سیاست ارقام':'Digit policy'}}<select data-testid="sources-digits" v-model="digits" @change="clearReport()" :disabled="busy"><option value="preserve">{{fa?'حفظ':'Preserve'}}</option><option value="ascii">{{fa?'انگلیسی':'ASCII'}}</option><option value="persian">{{fa?'فارسی':'Persian'}}</option></select></label>
+          <button data-testid="sources-preview" :disabled="busy||!column" @click="run('preview')">{{fa?'پیش‌نمایش نرمال‌سازی':'Preview normalization'}}</button>
           <button data-testid="sources-audit" :disabled="busy||!column" @click="run('audit')">{{fa?'ممیزی فقط‌خواندنی':'Run read-only audit'}}</button>
         </template>
       </div>
       <p v-if="busy" role="status">{{fa?'در حال بررسی منبع':'Inspecting source'}}</p>
       <p v-if="failed" role="alert">{{fa?'درخواست منبع رد شد؛ گزارش ناقص معتبر نیست.':'Source request rejected; discard incomplete results.'}}</p>
+      <div v-if="preview" data-testid="sources-preview-result">
+        <h3>{{fa?'پیش‌نمایش تغییرات':'Proposed changes'}}</h3>
+        <div class="section-head"><span>{{fa?'رکوردهای بررسی‌شده':'Scanned rows'}}</span><strong>{{preview.scanned}}</strong></div>
+        <div class="section-head"><span>{{fa?'رکوردهای متنی':'Text rows'}}</span><strong>{{preview.text_rows}}</strong></div>
+        <div class="section-head"><span>{{fa?'تغییرات پیشنهادی':'Proposed changes'}}</span><strong data-testid="sources-preview-changed">{{preview.changed}}</strong></div>
+        <div class="section-head"><span>{{fa?'گروه‌های برخورد':'Collision groups'}}</span><strong>{{preview.collision_groups}}</strong></div>
+        <p>{{fa?'فقط‌خواندنی؛ بررسی برابری دقیق رشته، نه محدودیت‌ها یا collation پایگاه داده. هیچ تغییری اعمال نمی‌شود.':'Read-only exact-string comparison, not database constraints or collation. No changes applied.'}}</p>
+      </div>
       <div v-if="report" data-testid="sources-result">
         <h3>{{fa?'مجموع یافته‌ها':'Total findings'}}: {{report.total}}</h3>
         <p>{{fa?'شماره رکورد ترتیب اسکن است، نه شناسه پایدار.':'Record numbers are scan ordinals, not stable row IDs.'}}</p>
