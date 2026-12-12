@@ -120,3 +120,5 @@
 - Require independent candidate verification in both SQLite migration planning and application before publishing a new file.
 
 - Add isolated native Tauri offline Studio preview and unsigned three-host installer build pipeline; no native shell, filesystem or network privileges.
+
+- Add bounded in-process audit report core for native desktop integration, with exact CLI parity regression tests.

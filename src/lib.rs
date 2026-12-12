@@ -65,3 +65,5 @@ pub mod jsonl;
 pub mod candidates;
 
 pub mod sqlite;
+
+pub mod native_audit;
