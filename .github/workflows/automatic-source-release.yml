@@ -1,0 +1,27 @@
+name: Automatic source releases
+on:
+  schedule:
+    - cron: '28 4 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Preview without creating a tag or release
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths: ['.github/workflows/automatic-source-release.yml']
+permissions:
+  contents: write
+  checks: read
+  statuses: read
+jobs:
+  source-release:
+    uses: AminAskariX/GitHub-Maintenance-Engine/.github/workflows/release-engine.yml@af05fdfc7601906980aa51efe491c6f889f9355d
+    with:
+      initial_version: 'v0.1.0-alpha.1'
+      maturity: 'alpha'
+      tag_prefix: 'source-v'
+      docs_are_product: false
+      initial_summary: "Early Rust Persian data auditing toolkit, read-only by default; native release-readiness remains independent."
+      dry_run: ${{ inputs.dry_run || false }}
